@@ -1,0 +1,253 @@
+import type { Brief, DeliverableItem, Item, MissingItem, QuestionItem, UnclearItem } from '../engine/types';
+
+export type ExportableBrief = Brief & {
+  title?: string;
+  notes?: string;
+};
+
+function statusLabel(score: number): string {
+  if (score >= 75) return 'Ready';
+  if (score >= 45) return 'Almost ready';
+  return 'Needs clarification';
+}
+
+export function toMarkdown(brief: ExportableBrief): string {
+  const title = brief.title?.trim() || 'Project Brief Draft';
+  const lines: string[] = [];
+
+  lines.push(`# ${title}`);
+  lines.push('');
+  lines.push(
+    `**Completeness:** ${brief.completeness}% (${statusLabel(brief.completeness)}) · **Generated:** ${new Date(
+      brief.createdAt
+    ).toLocaleDateString()}`
+  );
+  lines.push('');
+
+  lines.push('## Original Request');
+  lines.push('');
+  for (const line of brief.original.split(/\r?\n/)) {
+    lines.push(`> ${line}`);
+  }
+  lines.push('');
+
+  lines.push(`## Confirmed Requirements (${brief.confirmed.length})`);
+  lines.push('');
+  if (brief.confirmed.length === 0) {
+    lines.push('- _None explicitly confirmed in the request._');
+  } else {
+    for (const item of brief.confirmed) {
+      const quote = item.quote ? ` — _"${item.quote.text}"_` : '';
+      const edited = item.edited ? ' *(edited)*' : '';
+      lines.push(`- ${item.text}${quote}${edited}`);
+    }
+  }
+  lines.push('');
+
+  lines.push(`## Unclear Wording (${brief.unclear.length})`);
+  lines.push('');
+  if (brief.unclear.length === 0) {
+    lines.push('- _No vague or subjective terms detected._');
+  } else {
+    for (const item of brief.unclear) {
+      lines.push(`- **${item.term}**: ${item.why}`);
+      lines.push(`  - _Question:_ ${item.question}`);
+    }
+  }
+  lines.push('');
+
+  lines.push(`## Missing Decisions (${brief.missing.length})`);
+  lines.push('');
+  if (brief.missing.length === 0) {
+    lines.push('- _All core decision areas are covered._');
+  } else {
+    for (const item of brief.missing) {
+      lines.push(`- **[${item.priority.toUpperCase()}]** ${item.text}`);
+      lines.push(`  - _Question:_ ${item.question}`);
+    }
+  }
+  lines.push('');
+
+  lines.push(`## Deliverables Checklist (${brief.deliverables.length})`);
+  lines.push('');
+  if (brief.deliverables.length === 0) {
+    lines.push('- _No deliverables listed yet._');
+  } else {
+    for (const deliv of brief.deliverables) {
+      const mark = deliv.done ? 'x' : ' ';
+      const badge = deliv.source === 'pending' ? ' *(pending confirmation)*' : '';
+      lines.push(`- [${mark}] ${deliv.text}${badge}`);
+    }
+  }
+  lines.push('');
+
+  lines.push(`## Questions for the Client (${brief.questions.length})`);
+  lines.push('');
+  if (brief.questions.length === 0) {
+    lines.push('1. _No open questions._');
+  } else {
+    brief.questions.forEach((q, idx) => {
+      lines.push(`${idx + 1}. ${q.text}`);
+    });
+  }
+
+  if (brief.notes?.trim()) {
+    lines.push('');
+    lines.push('## Notes');
+    lines.push('');
+    lines.push(brief.notes.trim());
+  }
+
+  lines.push('');
+  lines.push(
+    '---'
+  );
+  lines.push(
+    '_Drafted from the provided request text only. Unconfirmed details must be verified with the client._'
+  );
+
+  return lines.join('\n');
+}
+
+export function toPlainText(brief: ExportableBrief): string {
+  const title = brief.title?.trim() || 'Project Brief Draft';
+  const lines: string[] = [];
+
+  lines.push(title.toUpperCase());
+  lines.push(`Completeness: ${brief.completeness}% (${statusLabel(brief.completeness)})`);
+  lines.push('');
+  lines.push('ORIGINAL REQUEST');
+  lines.push(brief.original);
+  lines.push('');
+
+  lines.push(`CONFIRMED REQUIREMENTS (${brief.confirmed.length})`);
+  if (brief.confirmed.length === 0) {
+    lines.push('- None explicitly stated');
+  } else {
+    brief.confirmed.forEach((item: Item) => {
+      const quote = item.quote ? ` ("${item.quote.text}")` : '';
+      lines.push(`- ${item.text}${quote}`);
+    });
+  }
+  lines.push('');
+
+  lines.push(`UNCLEAR WORDING (${brief.unclear.length})`);
+  if (brief.unclear.length === 0) {
+    lines.push('- None');
+  } else {
+    brief.unclear.forEach((item: UnclearItem) => {
+      lines.push(`- "${item.term}": ${item.why} -> ${item.question}`);
+    });
+  }
+  lines.push('');
+
+  lines.push(`MISSING DECISIONS (${brief.missing.length})`);
+  if (brief.missing.length === 0) {
+    lines.push('- None');
+  } else {
+    brief.missing.forEach((item: MissingItem) => {
+      lines.push(`- [${item.priority.toUpperCase()}] ${item.text}`);
+    });
+  }
+  lines.push('');
+
+  lines.push(`DELIVERABLES CHECKLIST (${brief.deliverables.length})`);
+  brief.deliverables.forEach((d: DeliverableItem) => {
+    const check = d.done ? '[x]' : '[ ]';
+    const tag = d.source === 'pending' ? ' (pending confirmation)' : '';
+    lines.push(`${check} ${d.text}${tag}`);
+  });
+  lines.push('');
+
+  lines.push(`QUESTIONS FOR THE CLIENT (${brief.questions.length})`);
+  brief.questions.forEach((q: QuestionItem, idx: number) => {
+    lines.push(`${idx + 1}. ${q.text}`);
+  });
+
+  if (brief.notes?.trim()) {
+    lines.push('');
+    lines.push('NOTES');
+    lines.push(brief.notes.trim());
+  }
+
+  return lines.join('\n');
+}
+
+export function toQuestionsOnly(brief: ExportableBrief): string {
+  if (brief.questions.length === 0) {
+    return 'No open questions for the client.';
+  }
+  return brief.questions.map((q, idx) => `${idx + 1}. ${q.text}`).join('\n');
+}
+
+export function toClientEmail(brief: ExportableBrief): string {
+  const title = brief.title?.trim() || 'your project';
+  const lines: string[] = [];
+
+  lines.push(`Subject: Quick clarifying questions for ${title}`);
+  lines.push('');
+  lines.push('Hi there,');
+  lines.push('');
+  lines.push(
+    'Thanks for sending over the details! Before I put together an accurate scope, timeline, and quote, could you confirm a few quick questions?'
+  );
+  lines.push('');
+
+  if (brief.questions.length === 0) {
+    lines.push('Everything looks very clear on our end—let me know if there is anything else to add before we kick off.');
+  } else {
+    brief.questions.forEach((q, idx) => {
+      lines.push(`${idx + 1}. ${q.text}`);
+    });
+  }
+
+  lines.push('');
+  lines.push('Once you reply with these details, I can lock in the deliverables and next steps right away.');
+  lines.push('');
+  lines.push('Best regards,');
+
+  return lines.join('\n');
+}
+
+export function toJson(brief: ExportableBrief): string {
+  return JSON.stringify(brief, null, 2);
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to legacy execCommand fallback
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function downloadFile(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
