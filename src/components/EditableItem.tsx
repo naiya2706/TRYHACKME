@@ -110,7 +110,7 @@ export function EditableItem({
                   }
                 }}
                 aria-label="Edit item text"
-                className="w-full rounded-lg px-2.5 py-1 text-sm border"
+                className="select-text w-full rounded-lg px-2.5 py-1 text-sm border"
                 style={{
                   background: 'var(--bg-base)',
                   borderColor: 'var(--accent-start)',
@@ -130,7 +130,7 @@ export function EditableItem({
                     }
                   }}
                   title="Click or press Enter to edit"
-                  className="text-sm font-medium text-[var(--text-primary)] cursor-text rounded px-0.5 -mx-0.5 hover:bg-[var(--bg-hover)] transition-colors break-words"
+                  className="select-text text-sm font-medium text-[var(--text-primary)] cursor-text rounded px-0.5 -mx-0.5 hover:bg-[var(--bg-hover)] transition-colors break-words"
                 >
                   {text}
                 </span>

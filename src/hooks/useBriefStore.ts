@@ -543,7 +543,6 @@ export function runWithViewTransition(fn: () => void): void {
       doc.startViewTransition(fn);
       return;
     } catch {
-      // Fallback to direct update
     }
   }
   fn();

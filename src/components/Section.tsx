@@ -79,7 +79,7 @@ export function Section({
       className="brief-section glass-card scroll-reveal overflow-hidden"
       style={{ borderColor: styles.border }}
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+      <div className="app-ui flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
@@ -107,7 +107,7 @@ export function Section({
           </h3>
           {typeof count === 'number' && (
             <span
-              className="inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums shrink-0"
+              className="app-ui inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums shrink-0"
               style={{
                 background: styles.badgeBg,
                 color: styles.badgeFg,
@@ -162,7 +162,7 @@ export function Section({
                 }}
                 placeholder={addPlaceholder}
                 aria-label={addPlaceholder}
-                className="flex-1 min-w-0 rounded-xl px-3 py-2 text-sm border"
+                className="select-text flex-1 min-w-0 rounded-xl px-3 py-2 text-sm border"
                 style={{
                   background: 'var(--bg-base)',
                   borderColor: 'var(--border-glass)',

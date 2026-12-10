@@ -31,7 +31,6 @@ describe('analyzeRequest', () => {
     const input = 'Build a modern website quickly';
     const brief = analyzeRequest(input);
 
-    // Only project_type: website should be confirmed
     expect(brief.confirmed).toHaveLength(1);
     expect(brief.confirmed[0].category).toBe('project_type');
     expect(brief.confirmed[0].text).toBe('Project type: website');
@@ -41,7 +40,6 @@ describe('analyzeRequest', () => {
       text: 'website',
     });
 
-    // "modern" and "quickly" must be flagged as unclear with exact quotes
     const unclearTerms = brief.unclear.map((u) => u.term.toLowerCase());
     expect(unclearTerms).toContain('modern');
     expect(unclearTerms).toContain('quickly');
@@ -52,7 +50,6 @@ describe('analyzeRequest', () => {
       expect(u.question.length).toBeGreaterThan(5);
     }
 
-    // All critical missing categories must be present
     const missingCategories = brief.missing.map((m) => m.category);
     expect(missingCategories).toContain('pages');
     expect(missingCategories).toContain('features');
@@ -60,15 +57,12 @@ describe('analyzeRequest', () => {
     expect(missingCategories).toContain('deadline');
     expect(missingCategories).toContain('definition_of_done');
 
-    // Deliverables include confirmed website + pending placeholders
     expect(brief.deliverables.some((d) => d.source === 'confirmed')).toBe(true);
     expect(brief.deliverables.some((d) => d.source === 'pending')).toBe(true);
 
-    // Questions are populated and critical items come first
     expect(brief.questions.length).toBeGreaterThanOrEqual(5);
     expect(brief.questions[0].priority).toBe('critical');
 
-    // Completeness score must be below 25
     expect(brief.completeness).toBeLessThan(25);
   });
 
@@ -100,7 +94,6 @@ describe('analyzeRequest', () => {
 
     expect(brief.missing).toHaveLength(0);
 
-    // Every confirmed item must have an exact quote matching input.slice
     for (const item of brief.confirmed) {
       expect(item.quote).toBeDefined();
       expect(input.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);

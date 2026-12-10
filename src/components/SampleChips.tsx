@@ -13,7 +13,7 @@ export function SampleChips({ onSelect, activeText }: SampleChipsProps) {
         <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--accent-fg)' }} aria-hidden="true" />
         <span>Try a sample request</span>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sample client requests">
+      <div className="app-ui flex flex-wrap gap-1.5" role="group" aria-label="Sample client requests">
         {SAMPLE_PROMPTS.map((sample) => {
           const isSelected = activeText.trim() === sample.text.trim();
           return (
@@ -22,7 +22,7 @@ export function SampleChips({ onSelect, activeText }: SampleChipsProps) {
               type="button"
               onClick={() => onSelect(sample)}
               aria-pressed={isSelected}
-              className="rounded-full px-3 py-1.5 text-xs font-medium border cursor-pointer transition-all hover:-translate-y-0.5"
+              className="app-ui rounded-full px-3 py-1.5 text-xs font-medium border cursor-pointer transition-all hover:-translate-y-0.5"
               style={
                 isSelected
                   ? {

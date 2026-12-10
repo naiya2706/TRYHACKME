@@ -117,7 +117,7 @@ export function BriefView({
       >
         <div className="space-y-2 max-w-lg">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+            className="app-ui inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
           >
             Draft Brief Workspace
@@ -212,7 +212,6 @@ export function BriefView({
       aria-live="polite"
       className="glass-panel brief-pane brief-view-transition p-5 sm:p-6 space-y-5"
     >
-      {/* Header */}
       <header
         className="bento-meta-row pb-5 border-b space-y-4 sm:space-y-0"
         style={{ borderColor: 'var(--border-glass)' }}
@@ -238,7 +237,7 @@ export function BriefView({
                   }
                 }}
                 aria-label="Project title"
-                className="w-full rounded-xl px-2.5 py-1 text-lg font-bold border"
+                className="select-text w-full rounded-xl px-2.5 py-1 text-lg font-bold border"
                 style={{
                   background: 'var(--bg-base)',
                   borderColor: 'var(--accent-start)',
@@ -251,7 +250,7 @@ export function BriefView({
                   type="button"
                   onClick={() => setEditingTitle(true)}
                   title="Click to rename project brief"
-                  className="text-left hover:underline decoration-dotted underline-offset-4 cursor-text truncate max-w-full"
+                  className="select-text text-left hover:underline decoration-dotted underline-offset-4 cursor-text truncate max-w-full"
                 >
                   {brief.title}
                 </button>
@@ -269,7 +268,6 @@ export function BriefView({
         </div>
       </header>
 
-      {/* Section 1: Original Request with two-way inline highlights */}
       <Section
         id="section-original"
         title="Original request"
@@ -286,7 +284,6 @@ export function BriefView({
         />
       </Section>
 
-      {/* Section 2: Confirmed requirements */}
       <Section
         id="section-confirmed"
         title="Confirmed requirements"
@@ -315,7 +312,7 @@ export function BriefView({
             >
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span
-                  className="rounded-md px-2 py-0.5 font-medium"
+                  className="app-ui rounded-md px-2 py-0.5 font-medium"
                   style={{ background: 'var(--bg-glass-strong)', color: 'var(--text-muted)' }}
                 >
                   {CATEGORY_MAP[item.category]?.label ?? item.category}
@@ -323,7 +320,7 @@ export function BriefView({
 
                 {item.quote ? (
                   <span
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
+                    className="select-text inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
                     style={{
                       background: 'var(--green-bg)',
                       color: 'var(--green-fg)',
@@ -333,7 +330,7 @@ export function BriefView({
                     “{item.quote.text}”
                   </span>
                 ) : (
-                  <span className="text-[11px] italic text-[var(--text-muted)]">
+                  <span className="select-text text-[11px] italic text-[var(--text-muted)]">
                     Added / confirmed manually
                   </span>
                 )}
@@ -343,7 +340,6 @@ export function BriefView({
         </div>
       </Section>
 
-      {/* Section 3: Unclear wording */}
       <Section
         id="section-unclear"
         title="Unclear wording"
@@ -373,7 +369,7 @@ export function BriefView({
               <div className="space-y-1 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold border"
+                    className="select-text inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold border"
                     style={{
                       background: 'var(--amber-bg)',
                       borderColor: 'var(--amber-border)',
@@ -382,9 +378,9 @@ export function BriefView({
                   >
                     “{item.term}”
                   </span>
-                  <span className="text-[var(--text-secondary)]">{item.why}</span>
+                  <span className="select-text text-[var(--text-secondary)]">{item.why}</span>
                 </div>
-                <p className="text-[var(--text-primary)] font-medium">
+                <p className="select-text text-[var(--text-primary)] font-medium">
                   Ask: {item.question}
                 </p>
               </div>
@@ -393,7 +389,6 @@ export function BriefView({
         </div>
       </Section>
 
-      {/* Section 4: Missing decisions */}
       <Section
         id="section-missing"
         title="Missing decisions"
@@ -422,7 +417,7 @@ export function BriefView({
                 <div className="space-y-1 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="inline-flex items-center rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
+                      className="app-ui inline-flex items-center rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
                       style={{
                         background: badge.bg,
                         borderColor: badge.border,
@@ -431,11 +426,11 @@ export function BriefView({
                     >
                       {badge.label}
                     </span>
-                    <span className="text-[var(--text-muted)]">
+                    <span className="app-ui text-[var(--text-muted)]">
                       {CATEGORY_MAP[item.category]?.label ?? item.category}
                     </span>
                   </div>
-                  <p className="text-[var(--text-primary)] font-medium">
+                  <p className="select-text text-[var(--text-primary)] font-medium">
                     Ask: {item.question}
                   </p>
                 </div>
@@ -445,7 +440,6 @@ export function BriefView({
         </div>
       </Section>
 
-      {/* Section 5: Deliverables checklist */}
       <Section
         id="section-deliverables"
         title="Deliverables checklist"
@@ -485,14 +479,14 @@ export function BriefView({
               <div className="flex items-center gap-2 text-[11px]">
                 {deliv.source === 'confirmed' ? (
                   <span
-                    className="rounded-full px-2 py-0.5 font-semibold"
+                    className="app-ui rounded-full px-2 py-0.5 font-semibold"
                     style={{ background: 'var(--green-bg)', color: 'var(--green-fg)' }}
                   >
                     Confirmed scope
                   </span>
                 ) : (
                   <span
-                    className="rounded-full px-2 py-0.5 font-semibold border"
+                    className="app-ui rounded-full px-2 py-0.5 font-semibold border"
                     style={{
                       background: 'var(--amber-bg)',
                       borderColor: 'var(--amber-border)',
@@ -508,7 +502,6 @@ export function BriefView({
         </div>
       </Section>
 
-      {/* Section 6: Questions for the client */}
       <Section
         id="section-questions"
         title="Questions for the client"
@@ -552,7 +545,7 @@ export function BriefView({
                         <GripVertical className="w-3.5 h-3.5" />
                       </span>
                       <span
-                        className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold tabular-nums"
+                        className="app-ui inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold tabular-nums"
                         style={{
                           background: 'var(--accent-soft)',
                           color: 'var(--accent-fg)',
@@ -566,7 +559,7 @@ export function BriefView({
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <div className="flex items-center gap-2 text-[11px]">
                       <span
-                        className="rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
+                        className="app-ui rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
                         style={{
                           background: badge.bg,
                           borderColor: badge.border,
@@ -575,7 +568,7 @@ export function BriefView({
                       >
                         {badge.label}
                       </span>
-                      <span className="text-[var(--text-muted)]">
+                      <span className="app-ui text-[var(--text-muted)]">
                         {CATEGORY_MAP[q.category]?.label ?? q.category}
                       </span>
                     </div>
@@ -610,7 +603,6 @@ export function BriefView({
         </ol>
       </Section>
 
-      {/* Notes */}
       <Section
         id="section-notes"
         title="Notes"
@@ -625,7 +617,7 @@ export function BriefView({
           value={brief.notes}
           onChange={(e) => onUpdateNotes(e.target.value)}
           placeholder="Add internal scoping notes, assumptions to double-check, or call takeaways..."
-          className="auto-textarea w-full rounded-xl p-3 text-sm border transition-colors focus:border-[var(--accent-start)]"
+          className="auto-textarea select-text w-full rounded-xl p-3 text-sm border transition-colors focus:border-[var(--accent-start)]"
           style={{
             minHeight: '92px',
             background: 'var(--bg-base)',

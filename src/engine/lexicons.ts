@@ -32,7 +32,7 @@ export const UNCLEAR_LEXICON: UnclearLexiconEntry[] = [
     term: 'simple',
     pattern: /\bsimple\b/gi,
     why: 'Ambiguous scope: could refer to visual design, fewer pages, or limited features.',
-    question: 'Does "simple" refer to the visual layout, a small page count, or keeping features minimal for phase 1?',
+    question: 'Does "simple" refer to the visual layout, a small page count, or keeping features minimal for the first release?',
     category: 'features',
   },
   {
@@ -410,7 +410,7 @@ export const UNCLEAR_LEXICON: UnclearLexiconEntry[] = [
     term: 'maybe',
     pattern: /\b(?:maybe|perhaps|probably)\b/gi,
     why: 'Tentative wording leaves scope undecided.',
-    question: 'Should tentative items ("maybe/probably") be included in phase 1 or treated as optional add-ons?',
+    question: 'Should tentative items ("maybe/probably") be included in the first release or treated as optional add-ons?',
     category: 'features',
   },
   {

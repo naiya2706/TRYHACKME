@@ -27,6 +27,7 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Copy as Markdown, plain text, client email, or questions only
 - Download Markdown and JSON
 - Light and dark themes
+- Palette-based backgrounds, a navy page frame, softly animated bubbles, and a bubble cursor
 - Keyboard shortcuts
 - Responsive phone, tablet, and desktop layouts
 - Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
@@ -57,6 +58,8 @@ The “modern” and “quickly” phrases are not converted into requirements. 
 - A reducer-based state store and localStorage persistence
 
 The interface uses modern browser features where available: the View Transitions API, Popover API, `@starting-style`, scroll-driven animations, container queries, `:has()`, `light-dark()`, OKLCH colors, and `field-sizing`. Unsupported features have CSS or JavaScript fallbacks where needed; reduced-motion preferences are respected.
+
+The visual theme pairs warm cream and yellow with soft blue and deep navy. Small background bubbles drift gently, and the custom cursor follows the same bubble motif. Both decorations are subtle and the bubbles stop moving when reduced motion is enabled.
 
 ## Getting started
 

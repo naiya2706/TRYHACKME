@@ -141,8 +141,9 @@ export function QuoteHighlighter({
       } else if (el.matches(':popover-open')) {
         el.hidePopover();
       }
+      el.style.removeProperty('display');
     } catch {
-      // Fallback renders cleanly via fixed positioning
+      el.style.display = popoverState ? 'block' : 'none';
     }
   }, [popoverState, supportsPopover]);
 
@@ -193,7 +194,7 @@ export function QuoteHighlighter({
   return (
     <div className="space-y-3">
       <blockquote
-        className="rounded-2xl p-4 text-[15px] leading-relaxed border whitespace-pre-wrap break-words"
+        className="select-text rounded-2xl p-4 text-[15px] leading-relaxed border whitespace-pre-wrap break-words"
         style={{
           background: 'var(--bg-subtle)',
           borderColor: 'var(--border-glass)',
@@ -251,7 +252,7 @@ export function QuoteHighlighter({
                 pointerTypeRef.current = null;
                 onSelectItem(highlight.itemId);
               }}
-              className={`quote-mark ${kindClass} ${isActive ? 'quote-mark-active' : ''}`}
+              className={`quote-mark select-text ${kindClass} ${isActive ? 'quote-mark-active' : ''}`}
             >
               {seg.text}
             </button>
@@ -277,7 +278,6 @@ export function QuoteHighlighter({
         <span className="ml-auto hidden sm:inline">Click any highlight to jump to item</span>
       </div>
 
-      {/* Native Popover API tooltip with fixed fallback */}
       <div
         ref={popoverRef}
         id={popoverId}
