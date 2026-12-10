@@ -125,26 +125,26 @@ export function analyzeRequest(rawInput: string): Brief {
   const acceptedCandidates: CandidateConfirmed[] = [];
   const seenConfirmedNormalized = new Set<string>();
 
-  for (const cand of candidates) {
+  for (const candidate of candidates) {
     const overlapsExisting = acceptedCandidates.some((existing) =>
-      spansOverlap(existing.quote, cand.quote)
+      spansOverlap(existing.quote, candidate.quote)
     );
     if (overlapsExisting) continue;
 
-    const normKey = `${cand.category}::${cand.text.toLowerCase()}`;
+    const normKey = `${candidate.category}::${candidate.text.toLowerCase()}`;
     if (seenConfirmedNormalized.has(normKey)) continue;
     seenConfirmedNormalized.add(normKey);
 
-    acceptedCandidates.push(cand);
+    acceptedCandidates.push(candidate);
   }
 
   acceptedCandidates.sort((a, b) => a.quote.start - b.quote.start);
 
-  const confirmed: Item[] = acceptedCandidates.map((cand, idx) => ({
-    id: `conf-${idx + 1}-${cand.category}`,
-    text: cand.text,
-    quote: cand.quote,
-    category: cand.category,
+  const confirmed: Item[] = acceptedCandidates.map((candidate, index) => ({
+    id: `conf-${index + 1}-${candidate.category}`,
+    text: candidate.text,
+    quote: candidate.quote,
+    category: candidate.category,
   }));
 
   const confirmedCategories = new Set<Category>(confirmed.map((c) => c.category));
@@ -197,13 +197,13 @@ export function analyzeRequest(rawInput: string): Brief {
   });
 
   const unclear: UnclearItem[] = [];
-  for (const cand of unclearMatches) {
-    if (!cand.quote) continue;
+  for (const candidate of unclearMatches) {
+    if (!candidate.quote) continue;
     const overlaps = unclear.some(
-      (existing) => existing.quote && spansOverlap(existing.quote, cand.quote!)
+      (existing) => existing.quote && spansOverlap(existing.quote, candidate.quote!)
     );
     if (overlaps) continue;
-    const { _spanLen: _, ...cleanItem } = cand;
+    const { _spanLen: _, ...cleanItem } = candidate;
     unclear.push(cleanItem);
   }
 
@@ -227,17 +227,17 @@ export function analyzeRequest(rawInput: string): Brief {
   const deliverables: DeliverableItem[] = [];
   const seenDeliverables = new Set<string>();
 
-  for (const cand of acceptedCandidates) {
-    if (!cand.deliverable) continue;
-    const key = cand.deliverable.toLowerCase();
+  for (const candidate of acceptedCandidates) {
+    if (!candidate.deliverable) continue;
+    const key = candidate.deliverable.toLowerCase();
     if (seenDeliverables.has(key)) continue;
     seenDeliverables.add(key);
     deliverables.push({
       id: `deliv-conf-${deliverables.length + 1}`,
-      text: cand.deliverable,
+      text: candidate.deliverable,
       done: false,
       source: 'confirmed',
-      category: cand.category,
+      category: candidate.category,
     });
   }
 

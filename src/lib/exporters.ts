@@ -73,10 +73,10 @@ export function toMarkdown(brief: ExportableBrief): string {
   if (brief.deliverables.length === 0) {
     lines.push('- _No deliverables listed yet._');
   } else {
-    for (const deliv of brief.deliverables) {
-      const mark = deliv.done ? 'x' : ' ';
-      const badge = deliv.source === 'pending' ? ' *(pending confirmation)*' : '';
-      lines.push(`- [${mark}] ${deliv.text}${badge}`);
+    for (const deliverable of brief.deliverables) {
+      const mark = deliverable.done ? 'x' : ' ';
+      const badge = deliverable.source === 'pending' ? ' *(pending confirmation)*' : '';
+      lines.push(`- [${mark}] ${deliverable.text}${badge}`);
     }
   }
   lines.push('');
@@ -86,8 +86,8 @@ export function toMarkdown(brief: ExportableBrief): string {
   if (brief.questions.length === 0) {
     lines.push('1. _No open questions._');
   } else {
-    brief.questions.forEach((q, idx) => {
-      lines.push(`${idx + 1}. ${q.text}`);
+    brief.questions.forEach((question, questionIndex) => {
+      lines.push(`${questionIndex + 1}. ${question.text}`);
     });
   }
 
@@ -160,8 +160,8 @@ export function toPlainText(brief: ExportableBrief): string {
   lines.push('');
 
   lines.push(`QUESTIONS FOR THE CLIENT (${brief.questions.length})`);
-  brief.questions.forEach((q: QuestionItem, idx: number) => {
-    lines.push(`${idx + 1}. ${q.text}`);
+  brief.questions.forEach((question: QuestionItem, questionIndex: number) => {
+    lines.push(`${questionIndex + 1}. ${question.text}`);
   });
 
   if (brief.notes?.trim()) {
@@ -177,7 +177,9 @@ export function toQuestionsOnly(brief: ExportableBrief): string {
   if (brief.questions.length === 0) {
     return 'No open questions for the client.';
   }
-  return brief.questions.map((q, idx) => `${idx + 1}. ${q.text}`).join('\n');
+  return brief.questions
+    .map((question, questionIndex) => `${questionIndex + 1}. ${question.text}`)
+    .join('\n');
 }
 
 export function toClientEmail(brief: ExportableBrief): string {
@@ -196,8 +198,8 @@ export function toClientEmail(brief: ExportableBrief): string {
   if (brief.questions.length === 0) {
     lines.push('Everything looks very clear on our end—let me know if there is anything else to add before we kick off.');
   } else {
-    brief.questions.forEach((q, idx) => {
-      lines.push(`${idx + 1}. ${q.text}`);
+    brief.questions.forEach((question, questionIndex) => {
+      lines.push(`${questionIndex + 1}. ${question.text}`);
     });
   }
 
