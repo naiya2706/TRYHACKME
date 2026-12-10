@@ -1,0 +1,639 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  CheckSquare,
+  FileCheck2,
+  GripVertical,
+  HelpCircle,
+  MessageSquareQuote,
+  NotebookPen,
+  Quote,
+  ShieldAlert,
+  Square,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { CATEGORY_MAP } from '../engine/categories';
+import type { BriefRecord, SectionKey } from '../hooks/useBriefStore';
+import { CopyMenu } from './CopyMenu';
+import { EditableItem, type MoveOption } from './EditableItem';
+import { QuoteHighlighter } from './QuoteHighlighter';
+import { ScoreRing } from './ScoreRing';
+import { Section } from './Section';
+
+type BriefViewProps = {
+  brief: BriefRecord | null;
+  onUpdateTitle: (title: string) => void;
+  onUpdateNotes: (notes: string) => void;
+  onEditConfirmed: (id: string, text: string) => void;
+  onEditUnclear: (id: string, text: string) => void;
+  onEditMissing: (id: string, text: string) => void;
+  onEditDeliverable: (id: string, text: string) => void;
+  onToggleDeliverable: (id: string) => void;
+  onEditQuestion: (id: string, text: string) => void;
+  onReorderQuestion: (fromIndex: number, toIndex: number) => void;
+  onAddItem: (section: SectionKey, text: string) => void;
+  onDeleteItem: (section: SectionKey, id: string, label: string) => void;
+  onMoveItem: (
+    from: 'confirmed' | 'unclear' | 'missing',
+    to: 'confirmed' | 'unclear' | 'missing',
+    id: string
+  ) => void;
+  onToast: (message: string) => void;
+};
+
+const PRIORITY_BADGES = {
+  critical: {
+    label: 'Critical',
+    fg: 'var(--rose-fg)',
+    bg: 'var(--rose-bg)',
+    border: 'var(--rose-border)',
+  },
+  important: {
+    label: 'Important',
+    fg: 'var(--amber-fg)',
+    bg: 'var(--amber-bg)',
+    border: 'var(--amber-border)',
+  },
+  nice: {
+    label: 'Nice to have',
+    fg: 'var(--text-secondary)',
+    bg: 'var(--bg-subtle)',
+    border: 'var(--border-glass)',
+  },
+  clarify: {
+    label: 'Clarify',
+    fg: 'var(--amber-fg)',
+    bg: 'var(--amber-bg)',
+    border: 'var(--amber-border)',
+  },
+} as const;
+
+export function BriefView({
+  brief,
+  onUpdateTitle,
+  onUpdateNotes,
+  onEditConfirmed,
+  onEditUnclear,
+  onEditMissing,
+  onEditDeliverable,
+  onToggleDeliverable,
+  onEditQuestion,
+  onReorderQuestion,
+  onAddItem,
+  onDeleteItem,
+  onMoveItem,
+  onToast,
+}: BriefViewProps) {
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [flashingItemId, setFlashingItemId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(brief?.title ?? '');
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setTitleDraft(brief?.title ?? '');
+    setEditingTitle(false);
+  }, [brief?.id, brief?.title]);
+
+  const handleSelectHighlight = useCallback((itemId: string) => {
+    const target = document.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`);
+    if (target instanceof HTMLElement) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setFlashingItemId(itemId);
+      window.setTimeout(() => {
+        setFlashingItemId((prev) => (prev === itemId ? null : prev));
+      }, 1200);
+    }
+  }, []);
+
+  if (!brief) {
+    return (
+      <section
+        aria-label="Draft brief onboarding"
+        className="glass-panel brief-pane brief-view-transition p-6 sm:p-8 flex flex-col justify-center gap-6 min-h-[420px]"
+      >
+        <div className="space-y-2 max-w-lg">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+            style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
+          >
+            Draft Brief Workspace
+          </span>
+          <h2 className="responsive-heading font-bold tracking-tight text-[var(--text-primary)]">
+            Turn messy messages into scope you can quote with confidence
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Paste a client request on the left—or click any sample chip—to sort every word into
+            three honest buckets:
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div
+            className="rounded-2xl p-4 border space-y-1.5"
+            style={{ background: 'var(--green-bg)', borderColor: 'var(--green-border)' }}
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--green-fg)' }}>
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Confirmed
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Only requirements explicitly stated—every single one backed by an exact quote.
+            </p>
+          </div>
+
+          <div
+            className="rounded-2xl p-4 border space-y-1.5"
+            style={{ background: 'var(--amber-bg)', borderColor: 'var(--amber-border)' }}
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--amber-fg)' }}>
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Unclear wording
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Subjective words like “modern”, “quickly”, or “basic” paired with clarifying questions.
+            </p>
+          </div>
+
+          <div
+            className="rounded-2xl p-4 border space-y-1.5"
+            style={{ background: 'var(--rose-bg)', borderColor: 'var(--rose-border)' }}
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm" style={{ color: 'var(--rose-fg)' }}>
+              <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Missing decisions
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Unmentioned essentials like budget, deadline, content ownership, and acceptance criteria.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const commitTitle = () => {
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== brief.title) {
+      onUpdateTitle(trimmed);
+    } else {
+      setTitleDraft(brief.title);
+    }
+    setEditingTitle(false);
+  };
+
+  const confirmedMoveOptions: MoveOption[] = [
+    { target: 'unclear', label: 'Move to Unclear wording' },
+    { target: 'missing', label: 'Move to Missing decisions' },
+  ];
+
+  const unclearMoveOptions: MoveOption[] = [
+    { target: 'confirmed', label: 'Mark as Confirmed' },
+    { target: 'missing', label: 'Move to Missing decisions' },
+  ];
+
+  const missingMoveOptions: MoveOption[] = [
+    { target: 'unclear', label: 'Move to Unclear wording' },
+  ];
+
+  const handleAddItem = (section: SectionKey, text: string) => {
+    if (section === 'confirmed' && !brief.original.includes(text)) {
+      onToast('Confirmed requirements need an exact quote from the original request.');
+      return;
+    }
+    onAddItem(section, text);
+  };
+
+  return (
+    <div
+      aria-live="polite"
+      className="glass-panel brief-pane brief-view-transition p-5 sm:p-6 space-y-5"
+    >
+      {/* Header */}
+      <header
+        className="bento-meta-row pb-5 border-b space-y-4 sm:space-y-0"
+        style={{ borderColor: 'var(--border-glass)' }}
+      >
+        <div className="flex items-start gap-4 min-w-0">
+          <ScoreRing score={brief.completeness} />
+
+          <div className="min-w-0 flex-1 space-y-1">
+            {editingTitle ? (
+              <input
+                type="text"
+                autoFocus
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={commitTitle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitTitle();
+                  } else if (e.key === 'Escape') {
+                    setTitleDraft(brief.title);
+                    setEditingTitle(false);
+                  }
+                }}
+                aria-label="Project title"
+                className="w-full rounded-xl px-2.5 py-1 text-lg font-bold border"
+                style={{
+                  background: 'var(--bg-base)',
+                  borderColor: 'var(--accent-start)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+            ) : (
+              <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
+                <button
+                  type="button"
+                  onClick={() => setEditingTitle(true)}
+                  title="Click to rename project brief"
+                  className="text-left hover:underline decoration-dotted underline-offset-4 cursor-text truncate max-w-full"
+                >
+                  {brief.title}
+                </button>
+              </h2>
+            )}
+            <p className="text-xs text-[var(--text-muted)]">
+              {brief.confirmed.length} confirmed · {brief.unclear.length} unclear ·{' '}
+              {brief.missing.length} missing · {brief.questions.length} client questions
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end">
+          <CopyMenu brief={brief} onCopied={onToast} />
+        </div>
+      </header>
+
+      {/* Section 1: Original Request with two-way inline highlights */}
+      <Section
+        id="section-original"
+        title="Original request"
+        accent="indigo"
+        icon={<MessageSquareQuote className="w-4 h-4" aria-hidden="true" />}
+      >
+        <QuoteHighlighter
+          original={brief.original}
+          confirmed={brief.confirmed}
+          unclear={brief.unclear}
+          activeItemId={activeItemId}
+          onHoverItem={setActiveItemId}
+          onSelectItem={handleSelectHighlight}
+        />
+      </Section>
+
+      {/* Section 2: Confirmed requirements */}
+      <Section
+        id="section-confirmed"
+        title="Confirmed requirements"
+        count={brief.confirmed.length}
+        accent="green"
+        icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+        onAdd={(text) => handleAddItem('confirmed', text)}
+        addPlaceholder="Add confirmed requirement..."
+        isEmpty={brief.confirmed.length === 0}
+        emptyText="No requirements were explicitly confirmed in the request. Confirm details with your client before quoting."
+      >
+        <div className="space-y-2">
+          {brief.confirmed.map((item) => (
+            <EditableItem
+              key={item.id}
+              id={item.id}
+              text={item.text}
+              edited={item.edited}
+              isHighlighted={activeItemId === item.id}
+              isFlashing={flashingItemId === item.id}
+              onHover={(hovered) => setActiveItemId(hovered ? item.id : null)}
+              onSave={(newText) => onEditConfirmed(item.id, newText)}
+              onDelete={() => onDeleteItem('confirmed', item.id, item.text)}
+              moveOptions={confirmedMoveOptions}
+              onMove={(target) => onMoveItem('confirmed', target, item.id)}
+            >
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className="rounded-md px-2 py-0.5 font-medium"
+                  style={{ background: 'var(--bg-glass-strong)', color: 'var(--text-muted)' }}
+                >
+                  {CATEGORY_MAP[item.category]?.label ?? item.category}
+                </span>
+
+                {item.quote ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium"
+                    style={{
+                      background: 'var(--green-bg)',
+                      color: 'var(--green-fg)',
+                    }}
+                  >
+                    <Quote className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    “{item.quote.text}”
+                  </span>
+                ) : (
+                  <span className="text-[11px] italic text-[var(--text-muted)]">
+                    Added / confirmed manually
+                  </span>
+                )}
+              </div>
+            </EditableItem>
+          ))}
+        </div>
+      </Section>
+
+      {/* Section 3: Unclear wording */}
+      <Section
+        id="section-unclear"
+        title="Unclear wording"
+        count={brief.unclear.length}
+        accent="amber"
+        icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}
+        onAdd={(text) => handleAddItem('unclear', text)}
+        addPlaceholder="Add unclear phrase to clarify..."
+        isEmpty={brief.unclear.length === 0}
+        emptyText="No vague or subjective terms detected."
+      >
+        <div className="space-y-2">
+          {brief.unclear.map((item) => (
+            <EditableItem
+              key={item.id}
+              id={item.id}
+              text={item.text}
+              edited={item.edited}
+              isHighlighted={activeItemId === item.id}
+              isFlashing={flashingItemId === item.id}
+              onHover={(hovered) => setActiveItemId(hovered ? item.id : null)}
+              onSave={(newText) => onEditUnclear(item.id, newText)}
+              onDelete={() => onDeleteItem('unclear', item.id, `"${item.term}"`)}
+              moveOptions={unclearMoveOptions}
+              onMove={(target) => onMoveItem('unclear', target, item.id)}
+            >
+              <div className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold border"
+                    style={{
+                      background: 'var(--amber-bg)',
+                      borderColor: 'var(--amber-border)',
+                      color: 'var(--amber-fg)',
+                    }}
+                  >
+                    “{item.term}”
+                  </span>
+                  <span className="text-[var(--text-secondary)]">{item.why}</span>
+                </div>
+                <p className="text-[var(--text-primary)] font-medium">
+                  Ask: {item.question}
+                </p>
+              </div>
+            </EditableItem>
+          ))}
+        </div>
+      </Section>
+
+      {/* Section 4: Missing decisions */}
+      <Section
+        id="section-missing"
+        title="Missing decisions"
+        count={brief.missing.length}
+        accent="rose"
+        icon={<AlertCircle className="w-4 h-4" aria-hidden="true" />}
+        onAdd={(text) => handleAddItem('missing', text)}
+        addPlaceholder="Add missing decision..."
+        isEmpty={brief.missing.length === 0}
+        emptyText="Great — all 12 core decision areas were addressed!"
+      >
+        <div className="space-y-2">
+          {brief.missing.map((item) => {
+            const badge = PRIORITY_BADGES[item.priority];
+            return (
+              <EditableItem
+                key={item.id}
+                id={item.id}
+                text={item.text}
+                edited={item.edited}
+                onSave={(newText) => onEditMissing(item.id, newText)}
+                onDelete={() => onDeleteItem('missing', item.id, item.text)}
+                moveOptions={missingMoveOptions}
+                onMove={(target) => onMoveItem('missing', target, item.id)}
+              >
+                <div className="space-y-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-flex items-center rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
+                      style={{
+                        background: badge.bg,
+                        borderColor: badge.border,
+                        color: badge.fg,
+                      }}
+                    >
+                      {badge.label}
+                    </span>
+                    <span className="text-[var(--text-muted)]">
+                      {CATEGORY_MAP[item.category]?.label ?? item.category}
+                    </span>
+                  </div>
+                  <p className="text-[var(--text-primary)] font-medium">
+                    Ask: {item.question}
+                  </p>
+                </div>
+              </EditableItem>
+            );
+          })}
+        </div>
+      </Section>
+
+      {/* Section 5: Deliverables checklist */}
+      <Section
+        id="section-deliverables"
+        title="Deliverables checklist"
+        count={brief.deliverables.length}
+        accent="indigo"
+        icon={<FileCheck2 className="w-4 h-4" aria-hidden="true" />}
+        onAdd={(text) => handleAddItem('deliverables', text)}
+        addPlaceholder="Add deliverable..."
+        isEmpty={brief.deliverables.length === 0}
+        emptyText="No deliverables listed yet."
+      >
+        <div className="space-y-2">
+          {brief.deliverables.map((deliv) => (
+            <EditableItem
+              key={deliv.id}
+              id={deliv.id}
+              text={deliv.text}
+              onSave={(newText) => onEditDeliverable(deliv.id, newText)}
+              onDelete={() => onDeleteItem('deliverables', deliv.id, deliv.text)}
+              leading={
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={deliv.done}
+                  aria-label={`Mark "${deliv.text}" as ${deliv.done ? 'incomplete' : 'complete'}`}
+                  onClick={() => onToggleDeliverable(deliv.id)}
+                  className="cursor-pointer text-[var(--text-secondary)] hover:text-[var(--accent-fg)] transition-colors"
+                >
+                  {deliv.done ? (
+                    <CheckSquare className="w-4 h-4" style={{ color: 'var(--green-fg)' }} />
+                  ) : (
+                    <Square className="w-4 h-4" />
+                  )}
+                </button>
+              }
+            >
+              <div className="flex items-center gap-2 text-[11px]">
+                {deliv.source === 'confirmed' ? (
+                  <span
+                    className="rounded-full px-2 py-0.5 font-semibold"
+                    style={{ background: 'var(--green-bg)', color: 'var(--green-fg)' }}
+                  >
+                    Confirmed scope
+                  </span>
+                ) : (
+                  <span
+                    className="rounded-full px-2 py-0.5 font-semibold border"
+                    style={{
+                      background: 'var(--amber-bg)',
+                      borderColor: 'var(--amber-border)',
+                      color: 'var(--amber-fg)',
+                    }}
+                  >
+                    Pending confirmation
+                  </span>
+                )}
+              </div>
+            </EditableItem>
+          ))}
+        </div>
+      </Section>
+
+      {/* Section 6: Questions for the client */}
+      <Section
+        id="section-questions"
+        title="Questions for the client"
+        count={brief.questions.length}
+        accent="indigo"
+        icon={<HelpCircle className="w-4 h-4" aria-hidden="true" />}
+        onAdd={(text) => handleAddItem('questions', text)}
+        addPlaceholder="Add client question..."
+        isEmpty={brief.questions.length === 0}
+        emptyText="No open questions — ready to estimate!"
+      >
+        <ol className="space-y-2 list-none p-0 m-0">
+          {brief.questions.map((q, idx) => {
+            const badge = PRIORITY_BADGES[q.priority] ?? PRIORITY_BADGES.clarify;
+            return (
+              <li
+                key={q.id}
+                draggable
+                onDragStart={() => setDragIndex(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (dragIndex !== null && dragIndex !== idx) {
+                    onReorderQuestion(dragIndex, idx);
+                  }
+                  setDragIndex(null);
+                }}
+                onDragEnd={() => setDragIndex(null)}
+              >
+                <EditableItem
+                  id={q.id}
+                  text={q.text}
+                  onSave={(newText) => onEditQuestion(q.id, newText)}
+                  onDelete={() => onDeleteItem('questions', q.id, `question #${idx + 1}`)}
+                  leading={
+                    <div className="flex items-center gap-1">
+                      <span
+                        title="Drag to reorder"
+                        className="text-[var(--text-muted)] cursor-grab active:cursor-grabbing hidden sm:inline"
+                        aria-hidden="true"
+                      >
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </span>
+                      <span
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold tabular-nums"
+                        style={{
+                          background: 'var(--accent-soft)',
+                          color: 'var(--accent-fg)',
+                        }}
+                      >
+                        {idx + 1}
+                      </span>
+                    </div>
+                  }
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span
+                        className="rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
+                        style={{
+                          background: badge.bg,
+                          borderColor: badge.border,
+                          color: badge.fg,
+                        }}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className="text-[var(--text-muted)]">
+                        {CATEGORY_MAP[q.category]?.label ?? q.category}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => onReorderQuestion(idx, idx - 1)}
+                        aria-label={`Move question ${idx + 1} up`}
+                        title="Move up"
+                        className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === brief.questions.length - 1}
+                        onClick={() => onReorderQuestion(idx, idx + 1)}
+                        aria-label={`Move question ${idx + 1} down`}
+                        title="Move down"
+                        className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </EditableItem>
+              </li>
+            );
+          })}
+        </ol>
+      </Section>
+
+      {/* Notes */}
+      <Section
+        id="section-notes"
+        title="Notes"
+        accent="indigo"
+        icon={<NotebookPen className="w-4 h-4" aria-hidden="true" />}
+      >
+        <label htmlFor="brief-notes" className="sr-only">
+          Additional brief notes
+        </label>
+        <textarea
+          id="brief-notes"
+          value={brief.notes}
+          onChange={(e) => onUpdateNotes(e.target.value)}
+          placeholder="Add internal scoping notes, assumptions to double-check, or call takeaways..."
+          className="auto-textarea w-full rounded-xl p-3 text-sm border transition-colors focus:border-[var(--accent-start)]"
+          style={{
+            minHeight: '92px',
+            background: 'var(--bg-base)',
+            borderColor: 'var(--border-glass)',
+            color: 'var(--text-primary)',
+          }}
+        />
+      </Section>
+    </div>
+  );
+}
