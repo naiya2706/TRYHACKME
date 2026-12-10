@@ -452,23 +452,23 @@ export function BriefView({
         emptyText="No deliverables listed yet."
       >
         <div className="space-y-2">
-          {brief.deliverables.map((deliv) => (
+          {brief.deliverables.map((deliverable) => (
             <EditableItem
-              key={deliv.id}
-              id={deliv.id}
-              text={deliv.text}
-              onSave={(newText) => onEditDeliverable(deliv.id, newText)}
-              onDelete={() => onDeleteItem('deliverables', deliv.id, deliv.text)}
+              key={deliverable.id}
+              id={deliverable.id}
+              text={deliverable.text}
+              onSave={(newText) => onEditDeliverable(deliverable.id, newText)}
+              onDelete={() => onDeleteItem('deliverables', deliverable.id, deliverable.text)}
               leading={
                 <button
                   type="button"
                   role="checkbox"
-                  aria-checked={deliv.done}
-                  aria-label={`Mark "${deliv.text}" as ${deliv.done ? 'incomplete' : 'complete'}`}
-                  onClick={() => onToggleDeliverable(deliv.id)}
+                  aria-checked={deliverable.done}
+                  aria-label={`Mark "${deliverable.text}" as ${deliverable.done ? 'incomplete' : 'complete'}`}
+                  onClick={() => onToggleDeliverable(deliverable.id)}
                   className="cursor-pointer text-[var(--text-secondary)] hover:text-[var(--accent-fg)] transition-colors"
                 >
-                  {deliv.done ? (
+                  {deliverable.done ? (
                     <CheckSquare className="w-4 h-4" style={{ color: 'var(--green-fg)' }} />
                   ) : (
                     <Square className="w-4 h-4" />
@@ -477,7 +477,7 @@ export function BriefView({
               }
             >
               <div className="flex items-center gap-2 text-[11px]">
-                {deliv.source === 'confirmed' ? (
+                {deliverable.source === 'confirmed' ? (
                   <span
                     className="app-ui rounded-full px-2 py-0.5 font-semibold"
                     style={{ background: 'var(--green-bg)', color: 'var(--green-fg)' }}
@@ -514,27 +514,33 @@ export function BriefView({
         emptyText="No open questions — ready to estimate!"
       >
         <ol className="space-y-2 list-none p-0 m-0">
-          {brief.questions.map((q, idx) => {
-            const badge = PRIORITY_BADGES[q.priority] ?? PRIORITY_BADGES.clarify;
+          {brief.questions.map((question, questionIndex) => {
+            const badge = PRIORITY_BADGES[question.priority] ?? PRIORITY_BADGES.clarify;
             return (
               <li
-                key={q.id}
+                key={question.id}
                 draggable
-                onDragStart={() => setDragIndex(idx)}
+                onDragStart={() => setDragIndex(questionIndex)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
-                  if (dragIndex !== null && dragIndex !== idx) {
-                    onReorderQuestion(dragIndex, idx);
+                  if (dragIndex !== null && dragIndex !== questionIndex) {
+                    onReorderQuestion(dragIndex, questionIndex);
                   }
                   setDragIndex(null);
                 }}
                 onDragEnd={() => setDragIndex(null)}
               >
                 <EditableItem
-                  id={q.id}
-                  text={q.text}
-                  onSave={(newText) => onEditQuestion(q.id, newText)}
-                  onDelete={() => onDeleteItem('questions', q.id, `question #${idx + 1}`)}
+                  id={question.id}
+                  text={question.text}
+                  onSave={(newText) => onEditQuestion(question.id, newText)}
+                  onDelete={() =>
+                    onDeleteItem(
+                      'questions',
+                      question.id,
+                      `question #${questionIndex + 1}`
+                    )
+                  }
                   leading={
                     <div className="flex items-center gap-1">
                       <span
@@ -551,7 +557,7 @@ export function BriefView({
                           color: 'var(--accent-fg)',
                         }}
                       >
-                        {idx + 1}
+                        {questionIndex + 1}
                       </span>
                     </div>
                   }
@@ -569,16 +575,18 @@ export function BriefView({
                         {badge.label}
                       </span>
                       <span className="app-ui text-[var(--text-muted)]">
-                        {CATEGORY_MAP[q.category]?.label ?? q.category}
+                        {CATEGORY_MAP[question.category]?.label ?? question.category}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        disabled={idx === 0}
-                        onClick={() => onReorderQuestion(idx, idx - 1)}
-                        aria-label={`Move question ${idx + 1} up`}
+                        disabled={questionIndex === 0}
+                        onClick={() =>
+                          onReorderQuestion(questionIndex, questionIndex - 1)
+                        }
+                        aria-label={`Move question ${questionIndex + 1} up`}
                         title="Move up"
                         className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
                       >
@@ -586,9 +594,11 @@ export function BriefView({
                       </button>
                       <button
                         type="button"
-                        disabled={idx === brief.questions.length - 1}
-                        onClick={() => onReorderQuestion(idx, idx + 1)}
-                        aria-label={`Move question ${idx + 1} down`}
+                        disabled={questionIndex === brief.questions.length - 1}
+                        onClick={() =>
+                          onReorderQuestion(questionIndex, questionIndex + 1)
+                        }
+                        aria-label={`Move question ${questionIndex + 1} down`}
                         title="Move down"
                         className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-30 cursor-pointer disabled:cursor-default"
                       >
