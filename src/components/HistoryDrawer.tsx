@@ -58,7 +58,7 @@ export function HistoryDrawer({
       />
 
       <aside
-        className="history-drawer relative z-10 w-full max-w-md h-dvh glass-panel rounded-none sm:rounded-l-3xl p-5 flex flex-col gap-4 overflow-hidden"
+        className="app-ui history-drawer relative z-10 w-full max-w-md h-dvh glass-panel rounded-none sm:rounded-l-3xl p-5 flex flex-col gap-4 overflow-hidden"
         style={{ background: 'var(--bg-glass-strong)' }}
       >
         <div
@@ -152,7 +152,7 @@ export function HistoryDrawer({
                         value={draftTitle}
                         onChange={(e) => setDraftTitle(e.target.value)}
                         aria-label="Rename brief"
-                        className="flex-1 min-w-0 rounded-lg px-2.5 py-1 text-sm border"
+                        className="select-text flex-1 min-w-0 rounded-lg px-2.5 py-1 text-sm border"
                         style={{
                           background: 'var(--bg-base)',
                           borderColor: 'var(--accent-start)',
@@ -175,7 +175,7 @@ export function HistoryDrawer({
                           onSelect(item.id);
                           onClose();
                         }}
-                        className="text-left flex-1 min-w-0 cursor-pointer space-y-1"
+                        className="select-text text-left flex-1 min-w-0 cursor-pointer space-y-1"
                       >
                         <div className="font-semibold text-sm text-[var(--text-primary)] truncate">
                           {item.title || 'Untitled Brief'}

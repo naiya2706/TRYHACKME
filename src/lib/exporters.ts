@@ -219,9 +219,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
-    // Fall through to legacy execCommand fallback
-  }
+  } catch {}
 
   try {
     const textarea = document.createElement('textarea');

@@ -32,7 +32,7 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Color theme"
-      className="inline-flex items-center rounded-full p-1 border"
+      className="app-ui inline-flex items-center rounded-full p-1 border"
       style={{
         background: 'var(--bg-subtle)',
         borderColor: 'var(--border-glass)',

@@ -48,7 +48,7 @@ export function ScoreRing({ score }: ScoreRingProps) {
   const status = getScoreStatus(clamped);
 
   return (
-    <div className="flex items-center gap-3 shrink-0">
+    <div className="app-ui flex items-center gap-3 shrink-0">
       <div
         className="relative w-16 h-16 flex items-center justify-center"
         role="img"
@@ -88,7 +88,7 @@ export function ScoreRing({ score }: ScoreRingProps) {
           Completeness
         </span>
         <span
-          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border"
+          className="app-ui inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border"
           style={{
             color: status.color,
             background: status.bg,

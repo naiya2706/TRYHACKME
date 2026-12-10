@@ -18,7 +18,6 @@ export function buildQuestions(
   const seen = new Set<string>();
   const collected: QuestionItem[] = [];
 
-  // Map missing categories to their priority so clarifying questions inherit critical priority when tied to a critical category
   const missingPriorityByCategory = new Map(
     missing.map((m) => [m.category, m.priority])
   );

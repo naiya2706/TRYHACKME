@@ -23,10 +23,6 @@ export type SentenceSlice = {
   text: string;
 };
 
-/**
- * Splits raw text into sentences/clauses while preserving exact character offsets
- * relative to the original string.
- */
 export function splitSentencesWithOffsets(input: string): SentenceSlice[] {
   const slices: SentenceSlice[] = [];
   if (!input) return slices;
@@ -78,11 +74,8 @@ export function analyzeRequest(rawInput: string): Brief {
     };
   }
 
-  // Ensure sentence splitter runs cleanly (useful for clause-level context)
   splitSentencesWithOffsets(original);
 
-  // 1. Detect CONFIRMED items strictly from explicit matches in the original text.
-  // Never invent or infer anything without an exact character Span.
   type CandidateConfirmed = {
     category: Category;
     text: string;
@@ -102,7 +95,6 @@ export function analyzeRequest(rawInput: string): Brief {
         continue;
       }
 
-      // If matching a bare month/date or relative deadline, compute exact span
       const start = match.index;
       const end = start + match[0].length;
       const exactText = original.slice(start, end);
@@ -123,7 +115,6 @@ export function analyzeRequest(rawInput: string): Brief {
     }
   }
 
-  // Sort candidates by priority descending, then span length descending, then start ascending
   candidates.sort((a, b) => {
     if (b.priority !== a.priority) return b.priority - a.priority;
     const lenDiff = b.quote.text.length - a.quote.text.length;
@@ -135,14 +126,11 @@ export function analyzeRequest(rawInput: string): Brief {
   const seenConfirmedNormalized = new Set<string>();
 
   for (const cand of candidates) {
-    // Avoid overlapping spans within confirmed items (e.g., "e-commerce website" vs "website",
-    // or "by 20 March" vs "20 March", or "contact form" vs "contact").
     const overlapsExisting = acceptedCandidates.some((existing) =>
       spansOverlap(existing.quote, cand.quote)
     );
     if (overlapsExisting) continue;
 
-    // For project_type, keep only distinct non-duplicate project types (or primary one if generic "blog" after website)
     const normKey = `${cand.category}::${cand.text.toLowerCase()}`;
     if (seenConfirmedNormalized.has(normKey)) continue;
     seenConfirmedNormalized.add(normKey);
@@ -150,7 +138,6 @@ export function analyzeRequest(rawInput: string): Brief {
     acceptedCandidates.push(cand);
   }
 
-  // Re-sort accepted confirmed items by appearance order in original text
   acceptedCandidates.sort((a, b) => a.quote.start - b.quote.start);
 
   const confirmed: Item[] = acceptedCandidates.map((cand, idx) => ({
@@ -162,12 +149,10 @@ export function analyzeRequest(rawInput: string): Brief {
 
   const confirmedCategories = new Set<Category>(confirmed.map((c) => c.category));
 
-  // Check whether explicit devices were mentioned (for conditional "responsive" rule)
   const hasExplicitDevices =
     confirmedCategories.has('devices') ||
     makeFreshRegex(EXPLICIT_DEVICE_PATTERN).test(original);
 
-  // 2. Detect UNCLEAR wording with exact character spans
   const unclearMatches: Array<UnclearItem & { _spanLen: number }> = [];
 
   for (const entry of UNCLEAR_LEXICON) {
@@ -188,8 +173,6 @@ export function analyzeRequest(rawInput: string): Brief {
       const exactText = original.slice(start, end);
       const quote: Span = { start, end, text: exactText };
 
-      // Skip if this exact span is already inside a confirmed span
-      // (unless it's a legitimate unclear phrase that shouldn't have been confirmed)
       const insideConfirmed = confirmed.some(
         (c) => c.quote && spansOverlap(c.quote, quote)
       );
@@ -208,7 +191,6 @@ export function analyzeRequest(rawInput: string): Brief {
     }
   }
 
-  // Dedupe overlapping unclear spans (prefer longer phrase, e.g., "user-friendly" or "like Amazon")
   unclearMatches.sort((a, b) => {
     if (b._spanLen !== a._spanLen) return b._spanLen - a._spanLen;
     return (a.quote?.start ?? 0) - (b.quote?.start ?? 0);
@@ -227,7 +209,6 @@ export function analyzeRequest(rawInput: string): Brief {
 
   unclear.sort((a, b) => (a.quote?.start ?? 0) - (b.quote?.start ?? 0));
 
-  // 3. Detect MISSING decisions for every category with NO confirmed match
   const missing: MissingItem[] = CATEGORY_LIST.filter(
     (meta) => !confirmedCategories.has(meta.id)
   )
@@ -243,7 +224,6 @@ export function analyzeRequest(rawInput: string): Brief {
       question: meta.missingQuestion,
     }));
 
-  // 4. Build DELIVERABLES from confirmed items + pending placeholders for missing critical/important scope
   const deliverables: DeliverableItem[] = [];
   const seenDeliverables = new Set<string>();
 
@@ -273,11 +253,8 @@ export function analyzeRequest(rawInput: string): Brief {
     });
   }
 
-  // 5. Merge + dedupe + sort QUESTIONS
   const questions = buildQuestions(unclear, missing);
 
-  // 6. Compute COMPLETENESS SCORE (0-100)
-  // Weighted percentage of confirmed categories minus a small penalty per unclear term.
   const totalWeight = CATEGORY_LIST.reduce((sum, c) => sum + c.weight, 0);
   const confirmedWeight = CATEGORY_LIST.reduce(
     (sum, c) => (confirmedCategories.has(c.id) ? sum + c.weight : sum),

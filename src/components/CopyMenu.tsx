@@ -89,7 +89,7 @@ export function CopyMenu({ brief, onCopied }: CopyMenuProps) {
       ref={menuRef}
       role="menu"
       aria-label="Copy and export options"
-      className="copy-menu-sheet border shadow-xl"
+      className="app-ui copy-menu-sheet border shadow-xl"
       style={{
         background: 'var(--bg-glass-strong)',
         borderColor: 'var(--border-glass)',
@@ -168,7 +168,7 @@ export function CopyMenu({ brief, onCopied }: CopyMenuProps) {
   ) : null;
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center">
+    <div ref={containerRef} className="app-ui relative inline-flex items-center">
       <div className="inline-flex rounded-full shadow-sm">
         <button
           type="button"

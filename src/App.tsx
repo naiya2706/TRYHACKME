@@ -55,7 +55,6 @@ export function App() {
     }
   }, [scrollToSection]);
 
-  // Debounced live mode analysis (300 ms)
   useEffect(() => {
     if (!state.liveMode) return;
     if (skipNextLiveRef.current) {
@@ -76,7 +75,6 @@ export function App() {
     typeof HTMLElement !== 'undefined' &&
     typeof HTMLElement.prototype.showPopover === 'function';
 
-  // Sync native Popover API for keyboard shortcuts sheet
   useEffect(() => {
     const el = shortcutsPopoverRef.current as (HTMLDivElement & {
       showPopover?: () => void;
@@ -90,8 +88,9 @@ export function App() {
       } else if (!shortcutsOpen && el.matches(':popover-open')) {
         el.hidePopover();
       }
+      el.style.removeProperty('display');
     } catch {
-      // Fallback handled by conditional positioning/display
+      el.style.display = shortcutsOpen ? 'block' : 'none';
     }
   }, [shortcutsOpen, supportsPopover]);
 
@@ -152,10 +151,19 @@ export function App() {
 
   return (
     <div className="app-shell min-h-dvh flex flex-col">
-      <div className="mesh-backdrop" aria-hidden="true" />
+      <div className="mesh-backdrop" aria-hidden="true">
+        <div className="ambient-bubbles">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
 
-      {/* Header */}
-      <header className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
+      <header className="app-ui w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
         <div className="glass-panel app-header px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -277,7 +285,6 @@ export function App() {
         </div>
       </header>
 
-      {/* Main two-pane workspace */}
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(330px,430px)_minmax(0,1fr)] gap-5 items-start">
           <InputPanel
@@ -338,7 +345,6 @@ export function App() {
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 text-center">
         <p className="text-xs text-[var(--text-muted)]">
           BriefReady drafts a brief from your text only. It never guesses missing details - confirm
@@ -374,7 +380,7 @@ export function App() {
       {state.activeBrief && (
         <button
           type="button"
-          className="mobile-jump-control"
+          className="app-ui mobile-jump-control"
           onClick={() => scrollToSection(briefVisible ? 'input-panel' : 'brief-workspace')}
           aria-label={briefVisible ? 'Back to input' : 'Jump to brief'}
         >

@@ -130,7 +130,6 @@ export const EXPLICIT_DEVICE_PATTERN =
   /\b(?:desktops?|laptops?|mobile(?:\s+(?:phones?|devices?|views?|first))?|smartphones?|phones?|tablets?|iPads?|iPhones?|Android|iOS|macOS|Windows|Chrome|Safari|Firefox)\b/gi;
 
 export const CONFIRMED_RULES: ConfirmedRule[] = [
-  // Project type (ordered most specific to general)
   {
     category: 'project_type',
     priority: 10,
@@ -160,7 +159,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: () => 'Blog platform build',
   },
 
-  // Pages / screens
   {
     category: 'pages',
     priority: 9,
@@ -193,7 +191,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => `Pages: ${m[1]}`,
   },
 
-  // Features / functionality
   {
     category: 'features',
     priority: 8,
@@ -206,7 +203,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => capitalizeFirst(m[1].replace(/^with\s+a\s+/i, '').toLowerCase()),
   },
 
-  // Content ownership
   {
     category: 'content',
     priority: 9,
@@ -231,7 +227,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: () => 'Copywriting & content creation',
   },
 
-  // Design / branding
   {
     category: 'design',
     priority: 8,
@@ -249,7 +244,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: () => 'Brand-aligned UI implementation',
   },
 
-  // Deadline
   {
     category: 'deadline',
     priority: 10,
@@ -279,7 +273,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => `Delivery ${m[1].toLowerCase()}`,
   },
 
-  // Budget
   {
     category: 'budget',
     priority: 10,
@@ -295,7 +288,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     format: (m) => `Budget stated: ${m[1].trim()}`,
   },
 
-  // Platform / tech
   {
     category: 'platform',
     priority: 9,
@@ -313,7 +305,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: () => 'Deployment to existing domain & hosting',
   },
 
-  // Devices / responsiveness
   {
     category: 'devices',
     priority: 9,
@@ -330,7 +321,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => `${capitalizeFirst(m[1])} viewport support`,
   },
 
-  // Target audience
   {
     category: 'audience',
     priority: 8,
@@ -346,7 +336,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     format: (m) => `Target audience: ${m[1]}`,
   },
 
-  // Definition of done
   {
     category: 'definition_of_done',
     priority: 9,
@@ -356,7 +345,6 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => `Completion criteria: ${m[1].toLowerCase()}`,
   },
 
-  // Maintenance / support
   {
     category: 'maintenance',
     priority: 8,

@@ -86,7 +86,7 @@ export function InputPanel({
           placeholder={
             'Example:\n"Hi! Can you build a modern website quickly? Needs a contact form, maybe a few pages, and should look sleek and professional."'
           }
-          className="auto-textarea w-full rounded-2xl p-4 text-base leading-relaxed border transition-colors focus:border-[var(--accent-start)]"
+          className="auto-textarea select-text w-full rounded-2xl p-4 text-base leading-relaxed border transition-colors focus:border-[var(--accent-start)]"
           style={{
             background: 'var(--bg-glass-strong)',
             borderColor: 'var(--border-glass)',
@@ -108,7 +108,7 @@ export function InputPanel({
         className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t"
         style={{ borderColor: 'var(--border-glass)' }}
       >
-        <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+        <label className="app-ui inline-flex items-center gap-2.5 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={liveMode}

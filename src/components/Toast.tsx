@@ -36,7 +36,7 @@ export function Toast({
   return (
     <div
       aria-live="polite"
-      className="toast-stack fixed z-50 flex flex-col gap-2.5 max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2.5rem)]"
+      className="app-ui toast-stack fixed z-50 flex flex-col gap-2.5 max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2.5rem)]"
     >
       {undoSnapshot && (
         <div
