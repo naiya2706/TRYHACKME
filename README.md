@@ -6,7 +6,7 @@ Vague project requests lead to mismatched expectations, scope creep, and estimat
 
 ## How it works
 
-Paste a request or choose a sample. A deterministic, browser-only rules engine sorts the text into three buckets:
+Paste a request. A deterministic, browser-only rules engine sorts the text into three buckets:
 
 - **Confirmed requirements** are detected only when the original request explicitly contains a matching phrase. Every generated confirmed item carries an exact quote and character offsets back to the source.
 - **Unclear wording** calls out subjective or open-ended terms such as “modern” and “quickly,” with an explanation and a question to ask.
@@ -22,15 +22,15 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Editable title, notes, items, deliverables, and client questions
 - Undo after deleting an item; move items between review sections
 - Reorder questions with drag-and-drop or move-up/down controls
-- Live analysis mode and built-in sample requests
+- Live analysis mode
 - Local history for up to 20 briefs
 - Copy as Markdown, plain text, client email, or questions only
 - Download Markdown and JSON
 - Light and dark themes
 - Palette-based backgrounds, a navy page frame, softly animated bubbles, and a bubble cursor
-- Keyboard shortcuts
 - Responsive phone, tablet, and desktop layouts
 - Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
+- Text copied from the app cannot be pasted back into the request field; external clipboard text remains available
 - All analysis and saved brief data stay in the browser; no account, backend, or AI service
 
 ## Worked example
@@ -57,7 +57,7 @@ The “modern” and “quickly” phrases are not converted into requirements. 
 - Lucide icons and Vitest
 - A reducer-based state store and localStorage persistence
 
-The interface uses modern browser features where available: the View Transitions API, Popover API, `@starting-style`, scroll-driven animations, container queries, `:has()`, `light-dark()`, OKLCH colors, and `field-sizing`. Unsupported features have CSS or JavaScript fallbacks where needed; reduced-motion preferences are respected.
+The interface uses modern browser features where available: the View Transitions API, Popover API, `@starting-style`, scroll-driven animations, container queries, `:has()`, `light-dark()`, and `field-sizing`. Unsupported features have CSS or JavaScript fallbacks where needed; reduced-motion preferences are respected.
 
 The visual theme pairs warm cream and yellow with soft blue and deep navy. Small background bubbles drift gently, and the custom cursor follows the same bubble motif. Both decorations are subtle and the bubbles stop moving when reduced motion is enabled.
 
@@ -92,8 +92,8 @@ npm test
 ├── src/
 │   ├── components/         Brief editor, panels, menus, and UI controls
 │   ├── engine/             Deterministic analyzer, categories, rules, and tests
-│   ├── hooks/               Reducer store, keyboard shortcuts, and storage helpers
-│   ├── lib/                 Export formats and sample requests
+│   ├── hooks/              Reducer store and storage helpers
+│   ├── lib/                Clipboard handling and export formats
 │   ├── App.tsx              Application layout and feature orchestration
 │   ├── index.css            Design tokens, layout, and browser-feature fallbacks
 │   └── main.tsx             React entry point
@@ -103,15 +103,6 @@ npm test
 ├── package.json            Dependencies and npm scripts
 └── vite.config.ts          Vite and Vitest configuration
 ```
-
-## Keyboard shortcuts
-
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl` / `⌘` + `Enter` | Generate a brief |
-| `Ctrl` / `⌘` + `Shift` + `C` | Copy the brief as Markdown |
-| `Ctrl` / `⌘` + `K` | Focus the request input |
-| `?` | Toggle the shortcuts guide (when not typing in an editable field) |
 
 ## Design decisions and limitations
 

@@ -1,7 +1,6 @@
 import { ArrowRight, Eraser, Zap } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
-import type { SamplePrompt } from '../lib/samples';
-import { SampleChips } from './SampleChips';
+import { isInternalClipboardPaste } from '../lib/clipboard';
 
 type InputPanelProps = {
   value: string;
@@ -10,8 +9,8 @@ type InputPanelProps = {
   onChange: (value: string) => void;
   onGenerate: () => void;
   onToggleLiveMode: (enabled: boolean) => void;
-  onSelectSample: (sample: SamplePrompt) => void;
   onClear: () => void;
+  onBlockInternalPaste: () => void;
 };
 
 export function InputPanel({
@@ -21,8 +20,8 @@ export function InputPanel({
   onChange,
   onGenerate,
   onToggleLiveMode,
-  onSelectSample,
   onClear,
+  onBlockInternalPaste,
 }: InputPanelProps) {
   const supportsFieldSizing = useRef<boolean | null>(null);
 
@@ -38,15 +37,11 @@ export function InputPanel({
 
   const charCount = value.length;
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
-  const isMac =
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-  const shortcutLabel = isMac ? '⌘ Enter' : 'Ctrl+Enter';
-
   return (
     <section
       id="input-panel"
       aria-labelledby="paste-request-heading"
-      className="glass-panel p-5 sm:p-6 flex flex-col gap-5 lg:sticky lg:top-6"
+      className="glass-panel p-5 sm:p-6 flex flex-col gap-5 xl:sticky xl:top-6"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -83,8 +78,14 @@ export function InputPanel({
           id="request-input"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onPaste={(event) => {
+            if (isInternalClipboardPaste(event.clipboardData)) {
+              event.preventDefault();
+              onBlockInternalPaste();
+            }
+          }}
           placeholder={
-            'Example:\n"Hi! Can you build a modern website quickly? Needs a contact form, maybe a few pages, and should look sleek and professional."'
+            'Paste a client request here...'
           }
           className="auto-textarea select-text w-full rounded-2xl p-4 text-base leading-relaxed border transition-colors focus:border-[var(--accent-start)]"
           style={{
@@ -101,8 +102,6 @@ export function InputPanel({
           <span>100% local · never invents scope</span>
         </div>
       </div>
-
-      <SampleChips onSelect={onSelectSample} activeText={value} />
 
       <div
         className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t"
@@ -143,9 +142,6 @@ export function InputPanel({
           className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer"
         >
           <span>Generate brief</span>
-          <kbd className="hidden sm:inline-block rounded px-1.5 py-0.5 text-[10px] font-medium bg-white/20">
-            {shortcutLabel}
-          </kbd>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
