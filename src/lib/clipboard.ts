@@ -19,12 +19,7 @@ export function markInternalCopy(
 
   try {
     clipboardData.setData(INTERNAL_COPY_TYPE, 'briefready');
-    if (clipboardData.getData(INTERNAL_COPY_TYPE) === 'briefready') return;
-  } catch {
-    rememberCopy(text);
-    return;
-  }
-
+  } catch {}
   rememberCopy(text);
 }
 

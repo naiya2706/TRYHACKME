@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, FileText, History } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefView } from './components/BriefView';
+import { BubbleCursor } from './components/BubbleCursor';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { InputPanel } from './components/InputPanel';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -98,6 +99,7 @@ export function App() {
           <span />
         </div>
       </div>
+      <BubbleCursor />
 
       <header className="app-ui w-full max-w-[1800px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
         <div className="glass-panel app-header px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
