@@ -99,7 +99,7 @@ export function App() {
         </div>
       </div>
 
-      <header className="app-ui w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
+      <header className="app-ui w-full max-w-[1800px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
         <div className="glass-panel app-header px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -158,8 +158,8 @@ export function App() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(330px,430px)_minmax(0,1fr)] gap-5 items-start">
+      <main className="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(380px,520px)_minmax(0,1fr)] gap-5 items-start">
           <InputPanel
             value={state.inputText}
             liveMode={state.liveMode}
@@ -220,7 +220,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 text-center">
+      <footer className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 py-5 text-center">
         <p className="text-xs text-[var(--text-muted)]">
           BriefReady drafts a brief from your text only. It never guesses missing details - confirm
           them with your client.
