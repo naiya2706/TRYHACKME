@@ -244,12 +244,12 @@ export function BriefView({
                 }}
               />
             ) : (
-              <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
+              <h2 className="min-w-0 text-xl font-bold tracking-tight text-[var(--text-primary)]">
                 <button
                   type="button"
                   onClick={() => setEditingTitle(true)}
                   title="Click to rename project brief"
-                  className="select-text text-left hover:underline decoration-dotted underline-offset-4 cursor-text truncate max-w-full"
+                  className="select-text max-w-full whitespace-normal break-words text-left hover:underline decoration-dotted underline-offset-4 cursor-text"
                 >
                   {brief.title}
                 </button>

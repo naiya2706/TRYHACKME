@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRequest } from '../engine/analyzer';
-import { reducer, type StoreState } from './useBriefStore';
+import { deriveTitle, reducer, type StoreState } from './useBriefStore';
 
 describe('brief reducer', () => {
+  it('keeps longer request titles readable without cutting ordinary first lines short', () => {
+    const request = 'i want you to build my resume for job seeking and internship my ctc is 2 lakh/anum';
+    expect(deriveTitle(request)).toBe(request);
+    expect(deriveTitle('A'.repeat(121))).toBe(`${'A'.repeat(120)}…`);
+  });
+
   it('preserves quote backing when moving, deleting, and undoing a confirmed item', () => {
     const analyzed = analyzeRequest('Build a modern website quickly');
     const record = {

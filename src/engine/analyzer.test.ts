@@ -1,5 +1,72 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRequest, splitSentencesWithOffsets } from './analyzer';
+import type { Category } from './types';
+
+const variedRequests = [
+  { input: 'Build a website', quote: 'website', category: 'project_type' },
+  { input: 'Create a web app', quote: 'web app', category: 'project_type' },
+  { input: 'Need a landing page', quote: 'landing page', category: 'project_type' },
+  { input: 'We need an online store', quote: 'online store', category: 'project_type' },
+  { input: 'Make an iOS app', quote: 'iOS app', category: 'project_type' },
+  { input: 'Create an admin dashboard', quote: 'admin dashboard', category: 'project_type' },
+  { input: 'Build 5 pages', quote: '5 pages', category: 'pages' },
+  { input: 'Need a Home page, About page, and Contact page', quote: 'Home page', category: 'pages' },
+  { input: 'Include a pricing page', quote: 'pricing page', category: 'pages' },
+  { input: 'Need a Services screen', quote: 'Services screen', category: 'pages' },
+  { input: 'Add a contact form', quote: 'contact form', category: 'features' },
+  { input: 'Integrate Stripe payments', quote: 'Stripe payments', category: 'features' },
+  { input: 'Include user login', quote: 'user login', category: 'features' },
+  { input: 'Add a booking system', quote: 'booking system', category: 'features' },
+  { input: 'Add a search bar', quote: 'search bar', category: 'features' },
+  { input: 'Need a photo gallery', quote: 'photo gallery', category: 'features' },
+  { input: 'We will provide all copy and images', quote: 'provide all copy and images', category: 'content' },
+  { input: 'The client will supply photos', quote: 'client will supply photos', category: 'content' },
+  { input: 'Content will be provided', quote: 'Content will be provided', category: 'content' },
+  { input: 'We need you to write the copy', quote: 'need you to write the copy', category: 'content' },
+  { input: 'We already have our logo', quote: 'have our logo', category: 'design' },
+  { input: 'Use our brand colors', quote: 'brand colors', category: 'design' },
+  { input: 'Figma mockups are attached', quote: 'Figma mockups', category: 'design' },
+  { input: 'We have a style guide', quote: 'have a style guide', category: 'design' },
+  { input: 'Launch by March 20, 2027', quote: 'by March 20, 2027', category: 'deadline' },
+  { input: 'Need it by Friday', quote: 'by Friday', category: 'deadline' },
+  { input: 'Deliver within 3 weeks', quote: 'within 3 weeks', category: 'deadline' },
+  { input: 'Target date 2027-01-15', quote: '2027-01-15', category: 'deadline' },
+  { input: 'Budget: $4,000', quote: '$4,000', category: 'budget' },
+  { input: 'We can spend 5000 USD', quote: '5000 USD', category: 'budget' },
+  { input: 'Budget is ₹2 lakh', quote: '₹2', category: 'budget' },
+  { input: 'The cap is €2,500', quote: '€2,500', category: 'budget' },
+  { input: 'Build it with React', quote: 'React', category: 'platform' },
+  { input: 'Use WordPress', quote: 'WordPress', category: 'platform' },
+  { input: 'Deploy on Vercel', quote: 'Vercel', category: 'platform' },
+  { input: 'We already have a domain', quote: 'already have a domain', category: 'platform' },
+  { input: 'Support desktop and mobile', quote: 'desktop and mobile', category: 'devices' },
+  { input: 'Must work on Android', quote: 'Android', category: 'devices' },
+  { input: 'Target tablets', quote: 'tablets', category: 'devices' },
+  { input: 'Built for startups', quote: 'built for startups', category: 'audience' },
+  { input: 'The target audience is small business owners', quote: 'target audience is small business owners', category: 'audience' },
+  { input: 'Build this for local customers', quote: 'for local customers', category: 'audience' },
+  { input: 'Include 2 rounds of revisions', quote: '2 rounds of revisions', category: 'definition_of_done' },
+  { input: 'Code deployed to production', quote: 'deployed to production', category: 'definition_of_done' },
+  { input: 'Source code handover is required', quote: 'Source code handover', category: 'definition_of_done' },
+  { input: 'Include monthly maintenance', quote: 'monthly maintenance', category: 'maintenance' },
+  { input: 'Need 3 months of post-launch support', quote: '3 months of post-launch support', category: 'maintenance' },
+  { input: 'Provide ongoing updates', quote: 'ongoing updates', category: 'maintenance' },
+  { input: 'Build a portfolio website with WordPress', quote: 'portfolio website', category: 'project_type' },
+  { input: 'Create an Android app for patients', quote: 'for patients', category: 'audience' },
+] satisfies Array<{ input: string; quote: string; category: Category }>;
+
+describe('varied client requests', () => {
+  it.each(variedRequests)('recognizes "$quote" in "$input"', ({ input, quote, category }) => {
+    const brief = analyzeRequest(input);
+    const expectedItem = brief.confirmed.find((item) => item.category === category);
+
+    expect(expectedItem).toBeDefined();
+    expect(expectedItem?.quote?.text.toLowerCase()).toContain(quote.toLowerCase());
+    for (const item of brief.confirmed) {
+      expect(input.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
+  });
+});
 
 describe('splitSentencesWithOffsets', () => {
   it('preserves exact character offsets across sentences and newlines', () => {

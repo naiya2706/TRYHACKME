@@ -239,7 +239,7 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     category: 'design',
     priority: 7,
     pattern:
-      /\b(brand\s+(?:colors?|palette|guidelines?)|style\s+guide|Figma\s+(?:file|design|mockup|link)|wireframes?|hex\s+codes?(?:\s+#[0-9a-fA-F]{3,6})?|#[0-9a-fA-F]{6})\b/gi,
+      /\b(brand\s+(?:colors?|palette|guidelines?)|style\s+guide|Figma\s+(?:file|design|mockups?|link)|wireframes?|hex\s+codes?(?:\s+#[0-9a-fA-F]{3,6})?|#[0-9a-fA-F]{6})\b/gi,
     format: (m) => `Design / branding reference: ${m[1]}`,
     deliverable: () => 'Brand-aligned UI implementation',
   },

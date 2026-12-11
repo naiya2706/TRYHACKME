@@ -52,7 +52,7 @@ export function deriveTitle(text: string, fallback = 'Untitled Brief'): string {
   const cleaned = text.trim().replace(/\s+/g, ' ');
   if (!cleaned) return fallback;
   const firstLine = text.trim().split(/\r?\n/)[0]?.trim() ?? cleaned;
-  const candidate = firstLine.length > 44 ? `${firstLine.slice(0, 44).trim()}…` : firstLine;
+  const candidate = firstLine.length > 120 ? `${firstLine.slice(0, 120).trim()}…` : firstLine;
   return candidate || fallback;
 }
 

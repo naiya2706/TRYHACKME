@@ -31,4 +31,14 @@ describe('clipboard source guard', () => {
     externalClipboard.setData('text/plain', 'A client request from email');
     expect(isInternalClipboardPaste(externalClipboard)).toBe(false);
   });
+
+  it('still blocks app text when the browser drops its clipboard marker', () => {
+    const appClipboard = createClipboardData();
+    markInternalCopy(appClipboard, 'A copied project title');
+
+    const strippedClipboard = createClipboardData();
+    strippedClipboard.setData('text/plain', 'A copied project title');
+
+    expect(isInternalClipboardPaste(strippedClipboard)).toBe(true);
+  });
 });
