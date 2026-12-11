@@ -121,7 +121,3 @@ Add current screenshots to [`docs/screenshots/`](docs/screenshots/) to document 
 - Add clearer ways to review, compare, and confirm changes with a client
 - Include more export templates and import/export of saved history
 - Add optional screenshot examples and a guided first-run walkthrough
-
-## License
-
-MIT
