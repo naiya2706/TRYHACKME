@@ -174,7 +174,7 @@ export function CopyMenu({ brief, onCopied }: CopyMenuProps) {
           type="button"
           onClick={() => handleCopy(toMarkdown(brief))}
           className="btn-accent inline-flex items-center gap-1.5 rounded-l-full pl-4 pr-3 py-2 text-xs font-semibold cursor-pointer"
-          title="Copy brief as Markdown (Ctrl/Cmd+Shift+C)"
+          title="Copy brief as Markdown"
         >
           {justCopied ? (
             <Check className="w-3.5 h-3.5" aria-hidden="true" />

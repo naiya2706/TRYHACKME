@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, History, Keyboard, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileText, History } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefView } from './components/BriefView';
 import { HistoryDrawer } from './components/HistoryDrawer';
@@ -6,24 +6,13 @@ import { InputPanel } from './components/InputPanel';
 import { ThemeToggle } from './components/ThemeToggle';
 import { Toast } from './components/Toast';
 import { useBriefStore } from './hooks/useBriefStore';
-import { useHotkeys } from './hooks/useHotkeys';
-import { copyToClipboard, toMarkdown } from './lib/exporters';
-import type { SamplePrompt } from './lib/samples';
-
-const SHORTCUTS = [
-  { keys: 'Ctrl / ⌘ + Enter', action: 'Generate brief' },
-  { keys: 'Ctrl / ⌘ + Shift + C', action: 'Copy brief as Markdown' },
-  { keys: 'Ctrl / ⌘ + K', action: 'Focus request input' },
-  { keys: '?', action: 'Toggle shortcuts guide' },
-];
+import { markInternalCopy } from './lib/clipboard';
 
 export function App() {
   const { state, dispatch, generate, openHistoryItem } = useBriefStore();
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const shortcutsPopoverRef = useRef<HTMLDivElement | null>(null);
   const briefWorkspaceRef = useRef<HTMLDivElement | null>(null);
   const skipNextLiveRef = useRef(false);
   const [briefVisible, setBriefVisible] = useState(false);
@@ -50,7 +39,7 @@ export function App() {
   }, []);
 
   const scrollToBrief = useCallback(() => {
-    if (window.innerWidth < 1024) {
+    if (window.innerWidth < 1280) {
       window.requestAnimationFrame(() => scrollToSection('brief-workspace'));
     }
   }, [scrollToSection]);
@@ -71,77 +60,11 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [state.inputText, state.liveMode, generate, dispatch]);
 
-  const supportsPopover =
-    typeof HTMLElement !== 'undefined' &&
-    typeof HTMLElement.prototype.showPopover === 'function';
-
-  useEffect(() => {
-    const el = shortcutsPopoverRef.current as (HTMLDivElement & {
-      showPopover?: () => void;
-      hidePopover?: () => void;
-    }) | null;
-    if (!el || !supportsPopover) return;
-
-    try {
-      if (shortcutsOpen && !el.matches(':popover-open')) {
-        el.showPopover();
-      } else if (!shortcutsOpen && el.matches(':popover-open')) {
-        el.hidePopover();
-      }
-      el.style.removeProperty('display');
-    } catch {
-      el.style.display = shortcutsOpen ? 'block' : 'none';
-    }
-  }, [shortcutsOpen, supportsPopover]);
-
-  useEffect(() => {
-    const el = shortcutsPopoverRef.current;
-    if (!el) return;
-    const onToggle = (e: Event) => {
-      const toggleEvent = e as Event & { newState?: string };
-      if (toggleEvent.newState === 'closed') {
-        setShortcutsOpen(false);
-      }
-    };
-    el.addEventListener('toggle', onToggle);
-    return () => el.removeEventListener('toggle', onToggle);
-  }, []);
-
   const handleGenerate = useCallback(() => {
     if (!state.inputText.trim()) return;
     generate(state.inputText);
     scrollToBrief();
   }, [state.inputText, generate, scrollToBrief]);
-
-  const handleCopyMarkdown = useCallback(async () => {
-    if (!state.activeBrief) return;
-    const ok = await copyToClipboard(toMarkdown(state.activeBrief));
-    setToastMessage(ok ? 'Copied ✓' : 'Clipboard blocked — try Download .md');
-  }, [state.activeBrief]);
-
-  const handleFocusInput = useCallback(() => {
-    textareaRef.current?.focus();
-  }, []);
-
-  const handleToggleHelp = useCallback(() => {
-    setShortcutsOpen((prev) => !prev);
-  }, []);
-
-  useHotkeys({
-    onGenerate: handleGenerate,
-    onCopyMarkdown: handleCopyMarkdown,
-    onFocusInput: handleFocusInput,
-    onToggleHelp: handleToggleHelp,
-  });
-
-  const handleSelectSample = useCallback(
-    (sample: SamplePrompt) => {
-      skipNextLiveRef.current = true;
-      generate(sample.text, sample.title, false);
-      scrollToBrief();
-    },
-    [generate, scrollToBrief]
-  );
 
   const handleClearInput = useCallback(() => {
     skipNextLiveRef.current = true;
@@ -150,7 +73,20 @@ export function App() {
   }, [dispatch]);
 
   return (
-    <div className="app-shell min-h-dvh flex flex-col">
+    <div
+      className="app-shell min-h-dvh flex flex-col"
+      onCopyCapture={(event) => {
+        const target = event.target;
+        const selectedText =
+          target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement
+            ? target.value.slice(
+                target.selectionStart ?? 0,
+                target.selectionEnd ?? 0
+              )
+            : window.getSelection()?.toString() ?? '';
+        if (selectedText) markInternalCopy(event.clipboardData, selectedText);
+      }}
+    >
       <div className="mesh-backdrop" aria-hidden="true">
         <div className="ambient-bubbles">
           <span />
@@ -217,76 +153,13 @@ export function App() {
               )}
             </button>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShortcutsOpen((prev) => !prev)}
-                aria-expanded={shortcutsOpen}
-                aria-label="Keyboard shortcuts"
-                title="Keyboard shortcuts (?)"
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium border cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
-                style={{
-                  background: 'var(--bg-subtle)',
-                  borderColor: 'var(--border-glass)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden md:inline">?</span>
-              </button>
-
-              <div
-                ref={shortcutsPopoverRef}
-                popover="auto"
-                role="dialog"
-                aria-label="Keyboard shortcuts"
-                className="native-popover fixed top-20 right-4 sm:right-8 z-50 w-72 p-4"
-                style={
-                  supportsPopover
-                    ? undefined
-                    : { display: shortcutsOpen ? 'block' : 'none' }
-                }
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold">Keyboard shortcuts</span>
-                  <button
-                    type="button"
-                    onClick={() => setShortcutsOpen(false)}
-                    aria-label="Close shortcuts"
-                    className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-                <ul className="space-y-2 text-xs">
-                  {SHORTCUTS.map((item) => (
-                    <li
-                      key={item.keys}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <span className="text-[var(--text-secondary)]">{item.action}</span>
-                      <kbd
-                        className="rounded-md px-2 py-0.5 font-mono text-[11px] border shrink-0"
-                        style={{
-                          background: 'var(--bg-subtle)',
-                          borderColor: 'var(--border-glass)',
-                        }}
-                      >
-                        {item.keys}
-                      </kbd>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
             <ThemeToggle />
           </div>
         </div>
       </header>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(330px,430px)_minmax(0,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(330px,430px)_minmax(0,1fr)] gap-5 items-start">
           <InputPanel
             value={state.inputText}
             liveMode={state.liveMode}
@@ -296,8 +169,10 @@ export function App() {
             onToggleLiveMode={(enabled) =>
               dispatch({ type: 'SET_LIVE_MODE', enabled })
             }
-            onSelectSample={handleSelectSample}
             onClear={handleClearInput}
+            onBlockInternalPaste={() =>
+              setToastMessage('Text copied from this app can’t be pasted back here.')
+            }
           />
 
           <div
@@ -349,6 +224,9 @@ export function App() {
         <p className="text-xs text-[var(--text-muted)]">
           BriefReady drafts a brief from your text only. It never guesses missing details - confirm
           them with your client.
+        </p>
+        <p className="text-xs text-[var(--text-secondary)] mt-2">
+          CopyRight @2026-TryHackMe Hackthon-Made and Developed by Harsh Savalia,Naiya Panchal,Khush Patel
         </p>
       </footer>
 

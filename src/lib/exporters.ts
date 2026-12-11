@@ -1,3 +1,7 @@
+import {
+  INTERNAL_COPY_TYPE,
+  rememberProgrammaticCopy,
+} from './clipboard';
 import type { Brief, DeliverableItem, Item, MissingItem, QuestionItem, UnclearItem } from '../engine/types';
 
 export type ExportableBrief = Brief & {
@@ -217,8 +221,27 @@ export function toJson(brief: ExportableBrief): string {
 
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard?.write &&
+      typeof ClipboardItem !== 'undefined'
+    ) {
+      const clipboardItem = new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        [INTERNAL_COPY_TYPE]: new Blob(['briefready'], {
+          type: INTERNAL_COPY_TYPE,
+        }),
+      });
+      await navigator.clipboard.write([clipboardItem]);
+      return true;
+    }
+  } catch {
+  }
+
+  try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
+      rememberProgrammaticCopy(text);
       return true;
     }
   } catch {}
@@ -234,6 +257,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     textarea.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(textarea);
+    if (ok) rememberProgrammaticCopy(text);
     return ok;
   } catch {
     return false;

@@ -126,8 +126,7 @@ export function BriefView({
             Turn messy messages into scope you can quote with confidence
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Paste a client request on the left—or click any sample chip—to sort every word into
-            three honest buckets:
+            Paste a client request on the left to sort its stated details into three clear buckets:
           </p>
         </div>
 
