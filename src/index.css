@@ -8,8 +8,6 @@
 :root {
   color-scheme: light;
 
-  --frame-bg: light-dark(#0a3446, #061d27);
-  --frame-border: light-dark(#092d3b, #b1d5dd);
   --bg-base: light-dark(#f0e9ce, #0b2835);
   --bg-glass: light-dark(rgb(246 244 224 / 0.82), rgb(13 48 63 / 0.82));
   --bg-glass-strong: light-dark(rgb(249 247 232 / 0.96), rgb(16 57 74 / 0.96));
@@ -75,7 +73,7 @@ body {
   font-weight: 500;
   line-height: 1.55;
   color: var(--text-primary);
-  background-color: var(--frame-bg);
+  background-color: var(--bg-base);
   cursor: var(--bubble-cursor), auto;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -272,12 +270,10 @@ p {
 
 .mesh-backdrop {
   position: fixed;
-  inset: 0.65rem;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  border: 1px solid var(--frame-border);
-  border-radius: 1.6rem;
   background:
     radial-gradient(42% 42% at 8% 0%, light-dark(rgb(245 231 75 / 0.32), rgb(175 157 45 / 0.13)), transparent 72%),
     radial-gradient(48% 46% at 100% 10%, light-dark(rgb(131 181 197 / 0.38), rgb(65 126 152 / 0.22)), transparent 73%),
@@ -388,14 +384,6 @@ p {
     transform: translate3d(1.5%, 1.5%, 0) scale(1.04);
   }
 }
-
-@media (max-width: 639px) {
-  .mesh-backdrop {
-    inset: 0.35rem;
-    border-radius: 1.2rem;
-  }
-}
-
 
 .glass-panel {
   background: var(--bg-glass);
