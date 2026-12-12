@@ -80,6 +80,47 @@ describe('splitSentencesWithOffsets', () => {
 });
 
 describe('analyzeRequest', () => {
+  it('detects Hinglish vague wording with exact source spans and an English explanation', () => {
+    const request = 'Bhai ek modern website jaldi chahiye, thoda simple rakhna';
+    const brief = analyzeRequest(request);
+    const detected = brief.unclear.filter((item) => item.language === 'hinglish');
+
+    expect(detected.map((item) => item.quote?.text)).toEqual(
+      expect.arrayContaining(['jaldi', 'thoda simple'])
+    );
+    expect(brief.unclear.some((item) => item.term === 'modern')).toBe(true);
+    for (const item of detected) {
+      expect(request.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+      expect(item.why.length).toBeGreaterThan(10);
+      expect(item.question.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('matches Hinglish phrases case-insensitively without matching inside longer words', () => {
+    const brief = analyzeRequest('JALDI SE deliver it; the word forjaldi should not be flagged.');
+    expect(brief.unclear.some((item) => item.quote?.text === 'JALDI SE')).toBe(true);
+    expect(brief.unclear.some((item) => item.quote?.text === 'forjaldi')).toBe(false);
+  });
+
+  it.each([
+    'turant',
+    'foran',
+    'simple sa website',
+    'ekdum modern',
+    'mast',
+    'badhiya',
+    'accha sa',
+    'kuch bhi',
+    'wagairah',
+    'aur bhi kuch',
+  ])('recognizes the Hinglish phrase "%s"', (phrase) => {
+    const brief = analyzeRequest(`Please make it ${phrase}`);
+    expect(brief.unclear.some((item) => item.language === 'hinglish')).toBe(true);
+    for (const item of brief.unclear.filter((entry) => entry.language === 'hinglish')) {
+      expect(brief.original.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
+  });
+
   it('handles empty and whitespace-only inputs gracefully without crashing', () => {
     const emptyBrief = analyzeRequest('');
     expect(emptyBrief.confirmed).toEqual([]);

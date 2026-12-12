@@ -185,6 +185,7 @@ export function analyzeRequest(rawInput: string): Brief {
         why: entry.why,
         question: entry.question,
         category: entry.category,
+        language: entry.language,
         quote,
         _spanLen: exactText.length,
       });

@@ -2,11 +2,22 @@ import {
   INTERNAL_COPY_TYPE,
   rememberProgrammaticCopy,
 } from './clipboard';
-import type { Brief, DeliverableItem, Item, MissingItem, QuestionItem, UnclearItem } from '../engine/types';
+import type {
+  Brief,
+  ChangeLogEntry,
+  DeliverableItem,
+  Item,
+  MissingItem,
+  QuestionItem,
+  Span,
+  UnclearItem,
+} from '../engine/types';
 
 export type ExportableBrief = Brief & {
   title?: string;
   notes?: string;
+  replySpans?: Span[];
+  changeLog?: ChangeLogEntry[];
 };
 
 function statusLabel(score: number): string {
@@ -43,7 +54,8 @@ export function toMarkdown(brief: ExportableBrief): string {
     for (const item of brief.confirmed) {
       const quote = item.quote ? ` — _"${item.quote.text}"_` : '';
       const edited = item.edited ? ' *(edited)*' : '';
-      lines.push(`- ${item.text}${quote}${edited}`);
+      const source = item.fromClientReply ? ' *(From client reply)*' : '';
+      lines.push(`- ${item.text}${quote}${edited}${source}`);
     }
   }
   lines.push('');
@@ -100,6 +112,21 @@ export function toMarkdown(brief: ExportableBrief): string {
     lines.push('## Notes');
     lines.push('');
     lines.push(brief.notes.trim());
+  }
+
+  lines.push('');
+  lines.push('## Change log');
+  lines.push('');
+  if (!brief.changeLog?.length) {
+    lines.push('- No changes recorded.');
+  } else {
+    for (const entry of brief.changeLog) {
+      const score =
+        entry.beforeScore !== undefined && entry.afterScore !== undefined
+          ? ` (${entry.beforeScore}% → ${entry.afterScore}%)`
+          : '';
+      lines.push(`- ${new Date(entry.time).toLocaleString()} — ${entry.action}${score}: ${entry.detail}`);
+    }
   }
 
   lines.push('');
@@ -216,7 +243,15 @@ export function toClientEmail(brief: ExportableBrief): string {
 }
 
 export function toJson(brief: ExportableBrief): string {
-  return JSON.stringify(brief, null, 2);
+  return JSON.stringify(
+    {
+      ...brief,
+      replySpans: brief.replySpans ?? [],
+      changeLog: brief.changeLog ?? [],
+    },
+    null,
+    2
+  );
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

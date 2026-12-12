@@ -186,6 +186,10 @@ export function App() {
               brief={state.activeBrief}
               onUpdateTitle={(title) => dispatch({ type: 'UPDATE_TITLE', title })}
               onUpdateNotes={(notes) => dispatch({ type: 'UPDATE_NOTES', notes })}
+              onMergeReply={(reply) => {
+                if (state.liveMode) skipNextLiveRef.current = true;
+                dispatch({ type: 'MERGE_CLIENT_REPLY', reply });
+              }}
               onEditConfirmed={(id, text) =>
                 dispatch({ type: 'EDIT_CONFIRMED', id, text })
               }

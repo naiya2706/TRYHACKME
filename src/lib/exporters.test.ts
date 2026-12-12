@@ -54,4 +54,35 @@ describe('brief exporters', () => {
       quote: { text: 'website' },
     });
   });
+
+  it('exports the change log and reply-source metadata in Markdown and JSON', () => {
+    const updatedBrief = {
+      ...brief,
+      confirmed: brief.confirmed.map((item) => ({
+        ...item,
+        fromClientReply: true,
+      })),
+      changeLog: [
+        {
+          id: 'change-reply',
+          time: '2026-12-12T10:00:00.000Z',
+          action: 'reply merged' as const,
+          detail: 'Merged a client reply.',
+          beforeScore: 22,
+          afterScore: 58,
+        },
+      ],
+      replySpans: [{ start: 5, end: 15, text: 'reply text' }],
+    };
+
+    const markdown = toMarkdown(updatedBrief);
+    const json = JSON.parse(toJson(updatedBrief));
+
+    expect(markdown).toContain('## Change log');
+    expect(markdown).toContain('reply merged (22% → 58%)');
+    expect(markdown).toContain('From client reply');
+    expect(json.changeLog).toEqual(updatedBrief.changeLog);
+    expect(json.replySpans).toEqual(updatedBrief.replySpans);
+    expect(json.confirmed[0].fromClientReply).toBe(true);
+  });
 });

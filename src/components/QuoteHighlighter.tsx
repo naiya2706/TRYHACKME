@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { Item, UnclearItem } from '../engine/types';
+import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
+import type { Item, Span, UnclearItem } from '../engine/types';
 
 export type QuoteHighlight = {
   itemId: string;
@@ -16,6 +17,7 @@ type QuoteHighlighterProps = {
   original: string;
   confirmed: Item[];
   unclear: UnclearItem[];
+  replySpans: Span[];
   activeItemId: string | null;
   onHoverItem: (id: string | null) => void;
   onSelectItem: (id: string) => void;
@@ -25,6 +27,7 @@ export function QuoteHighlighter({
   original,
   confirmed,
   unclear,
+  replySpans,
   activeItemId,
   onHoverItem,
   onSelectItem,
@@ -160,24 +163,44 @@ export function QuoteHighlighter({
     const nodes: Array<
       | { type: 'text'; key: string; text: string }
       | { type: 'mark'; key: string; text: string; highlight: QuoteHighlight }
+      | { type: 'reply'; key: string }
     > = [];
+    const events = [
+      ...spans.map((highlight) => ({
+        type: 'mark' as const,
+        start: highlight.start,
+        end: highlight.end,
+        highlight,
+      })),
+      ...replySpans.map((reply, index) => ({
+        type: 'reply' as const,
+        start: Math.max(0, reply.start - CLIENT_REPLY_SEPARATOR.length),
+        end: reply.start,
+        index,
+      })),
+    ].sort((a, b) => a.start - b.start || (a.type === 'reply' ? -1 : 1));
     let cursor = 0;
 
-    for (const h of spans) {
-      if (h.start > cursor) {
+    for (const event of events) {
+      if (event.start < cursor) continue;
+      if (event.start > cursor) {
         nodes.push({
           type: 'text',
           key: `txt-${cursor}`,
-          text: original.slice(cursor, h.start),
+          text: original.slice(cursor, event.start),
         });
       }
-      nodes.push({
-        type: 'mark',
-        key: `mark-${h.itemId}-${h.start}`,
-        text: original.slice(h.start, h.end),
-        highlight: h,
-      });
-      cursor = h.end;
+      if (event.type === 'reply') {
+        nodes.push({ type: 'reply', key: `reply-${event.index}` });
+      } else {
+        nodes.push({
+          type: 'mark',
+          key: `mark-${event.highlight.itemId}-${event.start}`,
+          text: original.slice(event.start, event.end),
+          highlight: event.highlight,
+        });
+      }
+      cursor = event.end;
     }
 
     if (cursor < original.length) {
@@ -189,7 +212,7 @@ export function QuoteHighlighter({
     }
 
     return nodes;
-  }, [original, spans]);
+  }, [original, replySpans, spans]);
 
   return (
     <div className="space-y-3">
@@ -202,6 +225,17 @@ export function QuoteHighlighter({
         }}
       >
         {segments.map((seg) => {
+          if (seg.type === 'reply') {
+            return (
+              <span
+                key={seg.key}
+                className="app-ui mx-1 inline-flex rounded-full px-2 py-0.5 align-middle text-xs font-semibold"
+                style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
+              >
+                Client reply
+              </span>
+            );
+          }
           if (seg.type === 'text') {
             return <span key={seg.key}>{seg.text}</span>;
           }

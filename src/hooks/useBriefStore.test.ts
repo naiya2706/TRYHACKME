@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRequest } from '../engine/analyzer';
-import { deriveTitle, reducer, type StoreState } from './useBriefStore';
+import {
+  deriveTitle,
+  mergeClientReply,
+  reducer,
+  type BriefRecord,
+  type StoreState,
+} from './useBriefStore';
+import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
+
+function createBriefRecord(original: string): BriefRecord {
+  const analyzed = analyzeRequest(original);
+  return {
+    ...analyzed,
+    id: 'brief-test',
+    title: 'Test brief',
+    notes: 'Keep existing notes.',
+    updatedAt: analyzed.createdAt,
+    replySpans: [],
+    changeLog: [
+      {
+        id: 'created',
+        time: analyzed.createdAt,
+        action: 'created',
+        detail: 'Created the brief.',
+      },
+    ],
+  };
+}
 
 describe('brief reducer', () => {
   it('keeps longer request titles readable without cutting ordinary first lines short', () => {
@@ -17,6 +44,8 @@ describe('brief reducer', () => {
       title: 'Test brief',
       notes: '',
       updatedAt: analyzed.createdAt,
+      replySpans: [],
+      changeLog: [],
     };
     const state: StoreState = {
       inputText: analyzed.original,
@@ -33,6 +62,7 @@ describe('brief reducer', () => {
       to: 'confirmed',
       id: unclear.id,
     });
+    expect(moved.activeBrief?.changeLog.at(-1)?.action).toBe('item moved');
     const movedItem = moved.activeBrief!.confirmed.find((item) => item.quote);
     expect(movedItem).toBeDefined();
     expect(analyzed.original.slice(movedItem!.quote!.start, movedItem!.quote!.end)).toBe(
@@ -45,6 +75,7 @@ describe('brief reducer', () => {
       id: movedItem!.id,
       label: movedItem!.text,
     });
+    expect(deleted.activeBrief?.changeLog.at(-1)?.action).toBe('item deleted');
     expect(deleted.activeBrief!.confirmed.some((item) => item.id === movedItem!.id)).toBe(false);
     expect(deleted.undoSnapshot).not.toBeNull();
 
@@ -61,6 +92,8 @@ describe('brief reducer', () => {
       title: 'Test brief',
       notes: '',
       updatedAt: analyzed.createdAt,
+      replySpans: [],
+      changeLog: [],
     };
     const state: StoreState = {
       inputText: analyzed.original,
@@ -92,5 +125,167 @@ describe('brief reducer', () => {
     });
     const addedItem = quotedAddition.activeBrief!.confirmed.at(-1)!;
     expect(analyzed.original.slice(addedItem.quote!.start, addedItem.quote!.end)).toBe('website');
+  });
+
+  it('merges a reply, resolves missing decisions, and preserves edits and checks', () => {
+    const original = 'Build a modern website quickly';
+    const record = createBriefRecord(original);
+    const editedConfirmed = {
+      ...record.confirmed[0],
+      text: 'Project type: marketing website',
+      edited: true,
+    };
+    const checkedDeliverables = record.deliverables.map((item) => ({
+      ...item,
+      done: true,
+    }));
+    const before: BriefRecord = {
+      ...record,
+      confirmed: [editedConfirmed],
+      deliverables: checkedDeliverables,
+    };
+    const reply =
+      'Need 5 pages, a contact form, deadline by March 20, 2027, budget $4,000. We will provide all copy and images.';
+
+    const after = mergeClientReply(before, reply);
+    const replySpan = after.replySpans[0];
+    const replyConfirmed = after.confirmed.filter((item) => item.fromClientReply);
+
+    expect(after.original).toBe(`${original}${CLIENT_REPLY_SEPARATOR}${reply}`);
+    expect(after.confirmed.find((item) => item.category === 'project_type')?.text).toBe(
+      'Project type: marketing website'
+    );
+    const originalWebsiteDeliverable = before.deliverables.find(
+      (item) => item.category === 'project_type'
+    );
+    expect(
+      after.deliverables.find((item) => item.category === 'project_type')?.done
+    ).toBe(originalWebsiteDeliverable?.done);
+    expect(after.missing.some((item) => item.category === 'pages')).toBe(false);
+    expect(after.missing.some((item) => item.category === 'features')).toBe(false);
+    expect(after.missing.some((item) => item.category === 'deadline')).toBe(false);
+    expect(after.missing.some((item) => item.category === 'budget')).toBe(false);
+    expect(after.completeness).toBeGreaterThan(before.completeness);
+    expect(after.changeLog.at(-1)).toMatchObject({
+      action: 'reply merged',
+      beforeScore: before.completeness,
+      afterScore: after.completeness,
+    });
+    expect(replyConfirmed.length).toBeGreaterThan(0);
+    for (const item of [...after.confirmed, ...after.unclear]) {
+      expect(item.quote).toBeDefined();
+      expect(after.original.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
+    expect(replyConfirmed.every((item) => item.quote!.start >= replySpan.start)).toBe(true);
+    expect(after.notes).toBe(before.notes);
+  });
+
+  it('keeps deliverable IDs unique when later replies add items in the same category', () => {
+    const first = mergeClientReply(
+      createBriefRecord('Build a modern website quickly'),
+      'Need 5 pages and a contact form.'
+    );
+    const checkedId = first.deliverables[0].id;
+    const checked = {
+      ...first,
+      deliverables: first.deliverables.map((item) =>
+        item.id === checkedId ? { ...item, done: true } : item
+      ),
+    };
+
+    const after = mergeClientReply(checked, 'Also include a FAQ page.');
+    const ids = after.deliverables.map((item) => item.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(after.deliverables.find((item) => item.id === checkedId)?.done).toBe(true);
+  });
+
+  it('records creation and reducer-level client-reply merge changes', () => {
+    const emptyState: StoreState = {
+      inputText: '',
+      activeBrief: null,
+      history: [],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+    const created = reducer(emptyState, {
+      type: 'GENERATE',
+      text: 'Build a website',
+    });
+    expect(created.activeBrief?.changeLog[0].action).toBe('created');
+
+    const merged = reducer(created, {
+      type: 'MERGE_CLIENT_REPLY',
+      reply: 'Need 5 pages.',
+    });
+    expect(merged.inputText).toContain(`${CLIENT_REPLY_SEPARATOR}Need 5 pages.`);
+    expect(merged.activeBrief?.changeLog.at(-1)?.action).toBe('reply merged');
+    expect(merged.history[0].replySpans).toHaveLength(1);
+  });
+
+  it('requires source quotes when manually adding unclear wording', () => {
+    const record = createBriefRecord('Build a modern website');
+    const state: StoreState = {
+      inputText: record.original,
+      activeBrief: record,
+      history: [record],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+    const unchanged = reducer(state, {
+      type: 'ADD_ITEM',
+      section: 'unclear',
+      text: 'invented adjective',
+    });
+    expect(unchanged).toBe(state);
+
+    const added = reducer(state, {
+      type: 'ADD_ITEM',
+      section: 'unclear',
+      text: 'modern',
+    });
+    const newItem = added.activeBrief!.unclear.at(-1)!;
+    expect(record.original.slice(newItem.quote!.start, newItem.quote!.end)).toBe('modern');
+  });
+
+  it('records item edits and question reordering', () => {
+    const record = createBriefRecord('Build a modern website quickly');
+    const state: StoreState = {
+      inputText: record.original,
+      activeBrief: record,
+      history: [record],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+    const edited = reducer(state, {
+      type: 'EDIT_CONFIRMED',
+      id: record.confirmed[0].id,
+      text: 'Project type: marketing website',
+    });
+    expect(edited.activeBrief?.changeLog.at(-1)?.action).toBe('item edited');
+
+    const reordered = reducer(edited, {
+      type: 'REORDER_QUESTION',
+      fromIndex: 0,
+      toIndex: 1,
+    });
+    expect(reordered.activeBrief?.changeLog.at(-1)?.action).toBe('question reordered');
+  });
+
+  it('appends multiple replies with independent exact quote spans', () => {
+    const first = mergeClientReply(createBriefRecord('Build a website'), 'Need 5 pages.');
+    const second = mergeClientReply(first, 'Launch by Friday.');
+
+    expect(second.replySpans).toHaveLength(2);
+    expect(second.original).toBe(
+      `Build a website${CLIENT_REPLY_SEPARATOR}Need 5 pages.${CLIENT_REPLY_SEPARATOR}Launch by Friday.`
+    );
+    for (const span of second.replySpans) {
+      expect(second.original.slice(span.start, span.end)).toBe(span.text);
+    }
+    for (const item of [...second.confirmed, ...second.unclear]) {
+      expect(second.original.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
+    expect(second.changeLog.filter((entry) => entry.action === 'reply merged')).toHaveLength(2);
   });
 });

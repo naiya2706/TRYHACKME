@@ -27,6 +27,7 @@ type BriefViewProps = {
   brief: BriefRecord | null;
   onUpdateTitle: (title: string) => void;
   onUpdateNotes: (notes: string) => void;
+  onMergeReply: (reply: string) => void;
   onEditConfirmed: (id: string, text: string) => void;
   onEditUnclear: (id: string, text: string) => void;
   onEditMissing: (id: string, text: string) => void;
@@ -75,6 +76,7 @@ export function BriefView({
   brief,
   onUpdateTitle,
   onUpdateNotes,
+  onMergeReply,
   onEditConfirmed,
   onEditUnclear,
   onEditMissing,
@@ -92,6 +94,7 @@ export function BriefView({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(brief?.title ?? '');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
 
   useEffect(() => {
     setTitleDraft(brief?.title ?? '');
@@ -197,10 +200,17 @@ export function BriefView({
   const missingMoveOptions: MoveOption[] = [
     { target: 'unclear', label: 'Move to Unclear wording' },
   ];
+  const latestReplyChange = [...(brief.changeLog ?? [])]
+    .reverse()
+    .find((entry) => entry.action === 'reply merged');
 
   const handleAddItem = (section: SectionKey, text: string) => {
     if (section === 'confirmed' && !brief.original.includes(text)) {
       onToast('Confirmed requirements need an exact quote from the original request.');
+      return;
+    }
+    if (section === 'unclear' && !brief.original.includes(text)) {
+      onToast('Unclear wording needs an exact quote from the original request.');
       return;
     }
     onAddItem(section, text);
@@ -277,6 +287,7 @@ export function BriefView({
           original={brief.original}
           confirmed={brief.confirmed}
           unclear={brief.unclear}
+          replySpans={brief.replySpans ?? []}
           activeItemId={activeItemId}
           onHoverItem={setActiveItemId}
           onSelectItem={handleSelectHighlight}
@@ -333,6 +344,14 @@ export function BriefView({
                     Added / confirmed manually
                   </span>
                 )}
+                {item.fromClientReply && (
+                  <span
+                    className="app-ui rounded-full px-2 py-0.5 font-semibold"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
+                  >
+                    From client reply
+                  </span>
+                )}
               </div>
             </EditableItem>
           ))}
@@ -377,6 +396,14 @@ export function BriefView({
                   >
                     “{item.term}”
                   </span>
+                  {item.language === 'hinglish' && (
+                    <span
+                      className="app-ui rounded-full px-2 py-0.5 font-semibold"
+                      style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
+                    >
+                      Hinglish
+                    </span>
+                  )}
                   <span className="select-text text-[var(--text-secondary)]">{item.why}</span>
                 </div>
                 <p className="select-text text-[var(--text-primary)] font-medium">
@@ -410,7 +437,7 @@ export function BriefView({
                 edited={item.edited}
                 onSave={(newText) => onEditMissing(item.id, newText)}
                 onDelete={() => onDeleteItem('missing', item.id, item.text)}
-                moveOptions={missingMoveOptions}
+                moveOptions={item.quote ? missingMoveOptions : []}
                 onMove={(target) => onMoveItem('missing', target, item.id)}
               >
                 <div className="space-y-1 text-xs">
@@ -635,6 +662,83 @@ export function BriefView({
           }}
         />
       </Section>
+
+      <Section
+        id="section-client-reply"
+        title="Client reply"
+        accent="indigo"
+        icon={<MessageSquareQuote className="w-4 h-4" aria-hidden="true" />}
+      >
+        <div className="space-y-3">
+          <label htmlFor="client-reply" className="sr-only">
+            Paste the client’s reply to update this brief
+          </label>
+          <textarea
+            id="client-reply"
+            value={replyDraft}
+            onChange={(event) => setReplyDraft(event.target.value)}
+            placeholder="Paste the client’s clarification or reply here..."
+            className="auto-textarea select-text w-full rounded-xl p-3 text-sm border transition-colors focus:border-[var(--accent-start)]"
+            style={{
+              minHeight: '92px',
+              background: 'var(--bg-base)',
+              borderColor: 'var(--border-glass)',
+              color: 'var(--text-primary)',
+            }}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={!replyDraft.trim()}
+              onClick={() => {
+                onMergeReply(replyDraft);
+                setReplyDraft('');
+              }}
+              className="btn-accent rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed"
+            >
+              Merge reply
+            </button>
+            {latestReplyChange &&
+              latestReplyChange.beforeScore !== undefined &&
+              latestReplyChange.afterScore !== undefined && (
+                <p className="text-sm font-medium text-[var(--text-secondary)]" aria-live="polite">
+                  Completeness:{' '}
+                  {latestReplyChange.beforeScore}% → {latestReplyChange.afterScore}%
+                </p>
+              )}
+          </div>
+        </div>
+      </Section>
+
+      <details className="glass-card p-4">
+        <summary className="app-ui cursor-pointer select-none font-semibold text-sm text-[var(--text-primary)]">
+          Change log ({brief.changeLog?.length ?? 0})
+        </summary>
+        {brief.changeLog?.length ? (
+          <ol className="mt-3 space-y-2 border-l border-[var(--border-glass)] pl-4">
+            {brief.changeLog
+              .slice()
+              .reverse()
+              .map((entry) => (
+                <li key={entry.id} className="text-sm">
+                  <p className="font-medium text-[var(--text-primary)]">
+                    {entry.action}
+                    {entry.action === 'reply merged' &&
+                      entry.beforeScore !== undefined &&
+                      entry.afterScore !== undefined &&
+                      ` · ${entry.beforeScore}% → ${entry.afterScore}%`}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)]">{entry.detail}</p>
+                  <time className="text-xs text-[var(--text-muted)]" dateTime={entry.time}>
+                    {new Date(entry.time).toLocaleString()}
+                  </time>
+                </li>
+              ))}
+          </ol>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--text-muted)]">No changes recorded yet.</p>
+        )}
+      </details>
     </div>
   );
 }
