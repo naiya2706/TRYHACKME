@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import { analyzeRequest } from '../engine/analyzer';
 import { CATEGORY_LIST } from '../engine/categories';
+import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
 import type {
   Brief,
   Category,
+  ChangeLogAction,
+  ChangeLogEntry,
   DeliverableItem,
   Item,
   MissingItem,
   MissingPriority,
   QuestionItem,
+  Span,
   UnclearItem,
 } from '../engine/types';
 import { readStorage, writeStorage } from './useLocalStorage';
@@ -18,6 +22,8 @@ export type BriefRecord = Brief & {
   title: string;
   notes: string;
   updatedAt: string;
+  replySpans: Span[];
+  changeLog: ChangeLogEntry[];
 };
 
 export type SectionKey = 'confirmed' | 'unclear' | 'missing' | 'deliverables' | 'questions';
@@ -77,6 +83,7 @@ function upsertHistory(history: BriefRecord[], record: BriefRecord): BriefRecord
 export type Action =
   | { type: 'SET_INPUT'; text: string }
   | { type: 'GENERATE'; text: string; title?: string; reuseActiveId?: boolean }
+  | { type: 'MERGE_CLIENT_REPLY'; reply: string }
   | { type: 'SET_LIVE_MODE'; enabled: boolean }
   | { type: 'UPDATE_TITLE'; title: string }
   | { type: 'UPDATE_NOTES'; notes: string }
@@ -102,16 +109,187 @@ export type Action =
   | { type: 'DELETE_HISTORY'; id: string }
   | { type: 'NEW_DRAFT' };
 
-function commitActive(state: StoreState, updated: BriefRecord): StoreState {
+function createChange(
+  action: ChangeLogAction,
+  detail: string,
+  beforeScore?: number,
+  afterScore?: number
+): ChangeLogEntry {
+  return {
+    id: makeId('change'),
+    time: new Date().toISOString(),
+    action,
+    detail,
+    beforeScore,
+    afterScore,
+  };
+}
+
+function commitActive(
+  state: StoreState,
+  updated: BriefRecord,
+  change?: ChangeLogEntry
+): StoreState {
   const stamped: BriefRecord = {
     ...updated,
     completeness: recalculateCompleteness(updated),
+    changeLog: change ? [...(updated.changeLog ?? []), change] : updated.changeLog ?? [],
     updatedAt: new Date().toISOString(),
   };
   return {
     ...state,
     activeBrief: stamped,
     history: upsertHistory(state.history, stamped),
+  };
+}
+
+function quoteKey(item: { category: Category; quote?: Span }): string | null {
+  return item.quote ? `${item.category}:${item.quote.text.toLowerCase()}` : null;
+}
+
+function isUnclearItem(item: Item | UnclearItem): item is UnclearItem {
+  return (
+    'term' in item &&
+    typeof item.term === 'string' &&
+    'why' in item &&
+    typeof item.why === 'string' &&
+    'question' in item &&
+    typeof item.question === 'string'
+  );
+}
+
+function clientReplyContainsQuote(quote: Span | undefined, replySpans: Span[]): boolean {
+  return Boolean(
+    quote &&
+      replySpans.some((reply) => quote.start >= reply.start && quote.end <= reply.end)
+  );
+}
+
+export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRecord {
+  if (!replyText.trim()) return brief;
+
+  const replyStart = brief.original.length + CLIENT_REPLY_SEPARATOR.length;
+  const original = `${brief.original}${CLIENT_REPLY_SEPARATOR}${replyText}`;
+  const replySpan: Span = {
+    start: replyStart,
+    end: original.length,
+    text: replyText,
+  };
+  const replySpans = [...(brief.replySpans ?? []), replySpan];
+  const analyzed = analyzeRequest(original);
+  const priorQuotedItems = [...brief.confirmed, ...brief.unclear];
+  const priorByQuote = new Map(
+    priorQuotedItems.flatMap((item) => {
+      const key = quoteKey(item);
+      return key ? [[key, item] as const] : [];
+    })
+  );
+  const confirmed: Item[] = analyzed.confirmed.map((item) => {
+    const previous = priorByQuote.get(quoteKey(item) ?? '');
+    return {
+      ...item,
+      id: previous?.id ?? item.id,
+      text: previous?.edited ? previous.text : item.text,
+      edited: previous?.edited,
+      fromClientReply:
+        clientReplyContainsQuote(item.quote, replySpans) || previous?.fromClientReply,
+    };
+  });
+  const unclear: UnclearItem[] = analyzed.unclear.map((item) => {
+    const previous = priorByQuote.get(quoteKey(item) ?? '');
+    const previousUnclear = previous && isUnclearItem(previous) ? previous : undefined;
+    return {
+      ...item,
+      id: previous?.id ?? item.id,
+      text: previous?.edited ? previous.text : item.text,
+      why: previousUnclear?.why ?? item.why,
+      question: previousUnclear?.question ?? item.question,
+      edited: previous?.edited,
+      fromClientReply:
+        clientReplyContainsQuote(item.quote, replySpans) || previous?.fromClientReply,
+    };
+  });
+  const missing: MissingItem[] = analyzed.missing.map((item) => {
+    const previous = brief.missing.find((existing) => existing.category === item.category);
+    return previous
+      ? {
+          ...item,
+          id: previous.id,
+          text: previous.edited ? previous.text : item.text,
+          question: previous.edited ? previous.question : item.question,
+          priority: previous.edited ? previous.priority : item.priority,
+          edited: previous.edited,
+        }
+      : item;
+  });
+  const matchedDeliverableIds = new Set<string>();
+  const deliverables: DeliverableItem[] = analyzed.deliverables.map((item) => {
+    const previous =
+      brief.deliverables.find(
+        (existing) =>
+          !matchedDeliverableIds.has(existing.id) &&
+          existing.category === item.category &&
+          existing.source === item.source &&
+          existing.text.toLowerCase() === item.text.toLowerCase()
+      ) ??
+      brief.deliverables.find(
+        (existing) =>
+          !matchedDeliverableIds.has(existing.id) &&
+          existing.category === item.category && existing.source === item.source
+      );
+    if (!previous) return item;
+    matchedDeliverableIds.add(previous.id);
+    return { ...item, id: previous.id, done: previous.done };
+  });
+  const questions = analyzed.questions.map((item) => {
+    const previous =
+      brief.questions.find(
+        (existing) =>
+          existing.category === item.category &&
+          existing.priority === item.priority &&
+          existing.text === item.text
+      ) ??
+      brief.questions.find(
+        (existing) =>
+          existing.category === item.category && existing.priority === item.priority
+      );
+    return previous ? { ...item, id: previous.id, text: previous.text } : item;
+  });
+  const beforeScore = brief.completeness;
+  const confirmedCategories = new Set(confirmed.map((item) => item.category));
+  const totalWeight = CATEGORY_LIST.reduce((sum, item) => sum + item.weight, 0);
+  const confirmedWeight = CATEGORY_LIST.reduce(
+    (sum, item) => (confirmedCategories.has(item.id) ? sum + item.weight : sum),
+    0
+  );
+  const completeness = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round((confirmedWeight / totalWeight) * 100 - Math.min(24, unclear.length * 3))
+    )
+  );
+  const changeLog = [
+    ...(brief.changeLog ?? []),
+    createChange('reply merged', 'Merged a client reply.', beforeScore, completeness),
+  ];
+
+  return {
+    ...analyzed,
+    original,
+    confirmed,
+    unclear,
+    missing,
+    deliverables,
+    questions,
+    completeness,
+    createdAt: brief.createdAt,
+    id: brief.id,
+    title: brief.title,
+    notes: brief.notes,
+    updatedAt: new Date().toISOString(),
+    replySpans,
+    changeLog,
   };
 }
 
@@ -140,6 +318,9 @@ export function reducer(state: StoreState, action: Action): StoreState {
           ? state.activeBrief.title
           : deriveTitle(action.text));
       const notes = shouldReuse ? state.activeBrief?.notes ?? '' : '';
+      const changeLog = shouldReuse
+        ? state.activeBrief?.changeLog ?? []
+        : [createChange('created', 'Created the brief.')];
 
       const record: BriefRecord = {
         ...analyzed,
@@ -147,6 +328,8 @@ export function reducer(state: StoreState, action: Action): StoreState {
         title,
         notes,
         updatedAt: new Date().toISOString(),
+        replySpans: shouldReuse ? state.activeBrief?.replySpans ?? [] : [],
+        changeLog,
       };
 
       return {
@@ -158,9 +341,25 @@ export function reducer(state: StoreState, action: Action): StoreState {
       };
     }
 
+    case 'MERGE_CLIENT_REPLY': {
+      if (!state.activeBrief || !action.reply.trim()) return state;
+      const activeBrief = mergeClientReply(state.activeBrief, action.reply);
+      return {
+        ...state,
+        inputText: activeBrief.original,
+        activeBrief,
+        history: upsertHistory(state.history, activeBrief),
+        undoSnapshot: null,
+      };
+    }
+
     case 'UPDATE_TITLE': {
       if (!state.activeBrief) return state;
-      return commitActive(state, { ...state.activeBrief, title: action.title });
+      return commitActive(
+        state,
+        { ...state.activeBrief, title: action.title },
+        createChange('item edited', 'Updated the brief title.')
+      );
     }
 
     case 'UPDATE_NOTES': {
@@ -173,7 +372,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
       const confirmed = state.activeBrief.confirmed.map((item) =>
         item.id === action.id ? { ...item, text: action.text, edited: true } : item
       );
-      return commitActive(state, { ...state.activeBrief, confirmed });
+      return commitActive(
+        state,
+        { ...state.activeBrief, confirmed },
+        createChange('item edited', 'Edited a confirmed requirement.')
+      );
     }
 
     case 'EDIT_UNCLEAR': {
@@ -189,7 +392,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
             }
           : item
       );
-      return commitActive(state, { ...state.activeBrief, unclear });
+      return commitActive(
+        state,
+        { ...state.activeBrief, unclear },
+        createChange('item edited', 'Edited unclear wording.')
+      );
     }
 
     case 'EDIT_MISSING': {
@@ -205,7 +412,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
             }
           : item
       );
-      return commitActive(state, { ...state.activeBrief, missing });
+      return commitActive(
+        state,
+        { ...state.activeBrief, missing },
+        createChange('item edited', 'Edited a missing decision.')
+      );
     }
 
     case 'EDIT_DELIVERABLE': {
@@ -213,7 +424,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
       const deliverables = state.activeBrief.deliverables.map((d) =>
         d.id === action.id ? { ...d, text: action.text } : d
       );
-      return commitActive(state, { ...state.activeBrief, deliverables });
+      return commitActive(
+        state,
+        { ...state.activeBrief, deliverables },
+        createChange('item edited', 'Edited a deliverable.')
+      );
     }
 
     case 'TOGGLE_DELIVERABLE': {
@@ -221,7 +436,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
       const deliverables = state.activeBrief.deliverables.map((d) =>
         d.id === action.id ? { ...d, done: !d.done } : d
       );
-      return commitActive(state, { ...state.activeBrief, deliverables });
+      return commitActive(
+        state,
+        { ...state.activeBrief, deliverables },
+        createChange('item edited', 'Updated a deliverable status.')
+      );
     }
 
     case 'EDIT_QUESTION': {
@@ -229,7 +448,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
       const questions = state.activeBrief.questions.map((q) =>
         q.id === action.id ? { ...q, text: action.text } : q
       );
-      return commitActive(state, { ...state.activeBrief, questions });
+      return commitActive(
+        state,
+        { ...state.activeBrief, questions },
+        createChange('item edited', 'Edited a client question.')
+      );
     }
 
     case 'REORDER_QUESTION': {
@@ -246,7 +469,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
       }
       const [moved] = list.splice(action.fromIndex, 1);
       list.splice(action.toIndex, 0, moved);
-      return commitActive(state, { ...state.activeBrief, questions: list });
+      return commitActive(
+        state,
+        { ...state.activeBrief, questions: list },
+        createChange('question reordered', 'Reordered client questions.')
+      );
     }
 
     case 'ADD_ITEM': {
@@ -269,26 +496,41 @@ export function reducer(state: StoreState, action: Action): StoreState {
           category,
           edited: true,
         };
-        return commitActive(state, {
-          ...state.activeBrief,
-          confirmed: [...state.activeBrief.confirmed, newItem],
-        });
+        return commitActive(
+          state,
+          {
+            ...state.activeBrief,
+            confirmed: [...state.activeBrief.confirmed, newItem],
+          },
+          createChange('item edited', 'Added a confirmed requirement.')
+        );
       }
 
       if (action.section === 'unclear') {
+        const quoteStart = state.activeBrief.original.indexOf(text);
+        if (quoteStart < 0) return state;
         const newItem: UnclearItem = {
           id: makeId('unc'),
           text: `Clarify "${text}"`,
           term: text,
           why: 'Added manually as a point needing client clarification.',
           question: `Could you clarify what you mean by "${text}"?`,
+          quote: {
+            start: quoteStart,
+            end: quoteStart + text.length,
+            text,
+          },
           category,
           edited: true,
         };
-        return commitActive(state, {
-          ...state.activeBrief,
-          unclear: [...state.activeBrief.unclear, newItem],
-        });
+        return commitActive(
+          state,
+          {
+            ...state.activeBrief,
+            unclear: [...state.activeBrief.unclear, newItem],
+          },
+          createChange('item edited', 'Added unclear wording for clarification.')
+        );
       }
 
       if (action.section === 'missing') {
@@ -300,10 +542,14 @@ export function reducer(state: StoreState, action: Action): StoreState {
           question: `Can you confirm: ${text}?`,
           edited: true,
         };
-        return commitActive(state, {
-          ...state.activeBrief,
-          missing: [...state.activeBrief.missing, newItem],
-        });
+        return commitActive(
+          state,
+          {
+            ...state.activeBrief,
+            missing: [...state.activeBrief.missing, newItem],
+          },
+          createChange('item edited', 'Added a missing decision.')
+        );
       }
 
       if (action.section === 'deliverables') {
@@ -314,10 +560,14 @@ export function reducer(state: StoreState, action: Action): StoreState {
           source: 'confirmed',
           category,
         };
-        return commitActive(state, {
-          ...state.activeBrief,
-          deliverables: [...state.activeBrief.deliverables, newItem],
-        });
+        return commitActive(
+          state,
+          {
+            ...state.activeBrief,
+            deliverables: [...state.activeBrief.deliverables, newItem],
+          },
+          createChange('item edited', 'Added a deliverable.')
+        );
       }
 
       const newQ: QuestionItem = {
@@ -326,10 +576,14 @@ export function reducer(state: StoreState, action: Action): StoreState {
         category,
         priority: 'important',
       };
-      return commitActive(state, {
-        ...state.activeBrief,
-        questions: [...state.activeBrief.questions, newQ],
-      });
+      return commitActive(
+        state,
+        {
+          ...state.activeBrief,
+          questions: [...state.activeBrief.questions, newQ],
+        },
+        createChange('item edited', 'Added a client question.')
+      );
     }
 
     case 'DELETE_ITEM': {
@@ -364,9 +618,13 @@ export function reducer(state: StoreState, action: Action): StoreState {
         };
       }
 
-      const committed = commitActive(state, nextBrief);
+      const withLog = commitActive(
+        state,
+        nextBrief,
+        createChange('item deleted', `Deleted ${action.label}.`)
+      );
       return {
-        ...committed,
+        ...withLog,
         undoSnapshot: {
           id: makeId('undo'),
           label: action.label,
@@ -419,6 +677,16 @@ export function reducer(state: StoreState, action: Action): StoreState {
           edited: true,
         });
       } else if (action.to === 'unclear') {
+        if (
+          !sourceItem.quote ||
+          sourceItem.quote.start < 0 ||
+          sourceItem.quote.end <= sourceItem.quote.start ||
+          sourceItem.quote.end > brief.original.length ||
+          brief.original.slice(sourceItem.quote.start, sourceItem.quote.end) !==
+            sourceItem.quote.text
+        ) {
+          return state;
+        }
         const term = sourceItem.quote?.text ?? sourceItem.text;
         nextUnclear.push({
           id: makeId('unc'),
@@ -448,12 +716,16 @@ export function reducer(state: StoreState, action: Action): StoreState {
         });
       }
 
-      return commitActive(state, {
-        ...brief,
-        confirmed: nextConfirmed,
-        unclear: nextUnclear,
-        missing: nextMissing,
-      });
+      return commitActive(
+        state,
+        {
+          ...brief,
+          confirmed: nextConfirmed,
+          unclear: nextUnclear,
+          missing: nextMissing,
+        },
+        createChange('item moved', 'Moved an item between sections.')
+      );
     }
 
     case 'RESTORE_UNDO': {
@@ -514,7 +786,11 @@ export function reducer(state: StoreState, action: Action): StoreState {
 }
 
 function initState(): StoreState {
-  const history = readStorage<BriefRecord[]>(HISTORY_KEY, []);
+  const history = readStorage<BriefRecord[]>(HISTORY_KEY, []).map((record) => ({
+    ...record,
+    replySpans: record.replySpans ?? [],
+    changeLog: record.changeLog ?? [],
+  }));
   const savedActiveId = readStorage<string | null>(ACTIVE_KEY, null);
   const liveMode = readStorage<boolean>(LIVE_MODE_KEY, false);
   const activeBrief = savedActiveId
@@ -535,14 +811,21 @@ export function runWithViewTransition(fn: () => void): void {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const doc = typeof document !== 'undefined' ? (document as Document & {
-    startViewTransition?: (cb: () => void) => unknown;
+    startViewTransition?: (cb: () => void) => { ready: Promise<unknown> };
   }) : null;
 
   if (doc && typeof doc.startViewTransition === 'function' && !reducedMotion) {
     try {
-      doc.startViewTransition(fn);
+      const transition = doc.startViewTransition(fn);
+      void transition.ready.catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'InvalidStateError') return;
+        console.error('View transition failed', error);
+      });
       return;
-    } catch {
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'InvalidStateError')) {
+        console.error('View transition failed', error);
+      }
     }
   }
   fn();

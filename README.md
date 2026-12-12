@@ -19,7 +19,11 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 ## Features
 
 - Original request shown verbatim with inline confirmed and unclear highlights
+- English and Hinglish vague-term detection with English explanations and questions
 - Editable title, notes, items, deliverables, and client questions
+- Merge one or more client replies into the original brief, with quote-backed updates
+- Client-reply source badges and completeness changes after a merge
+- Collapsible change log, included in Markdown and JSON exports
 - Undo after deleting an item; move items between review sections
 - Reorder questions with drag-and-drop or move-up/down controls
 - Live analysis mode
@@ -27,7 +31,7 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Copy as Markdown, plain text, client email, or questions only
 - Download Markdown and JSON
 - Light and dark themes
-- Palette-based backgrounds, a navy page frame, softly animated bubbles, and a bubble cursor
+- Full-viewport palette-based backgrounds, softly animated bubbles, and a bubble cursor
 - Responsive phone, tablet, and desktop layouts
 - Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
 - Text copied from the app cannot be pasted back into the request field; external clipboard text remains available
@@ -50,6 +54,12 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 
 The “modern” and “quickly” phrases are not converted into requirements. Their exact source spans remain available as highlights and are paired with clarification prompts.
 
+## Hinglish and client replies
+
+For example, `Bhai ek modern website jaldi chahiye, thoda simple rakhna` flags “modern” as English unclear wording and “jaldi” / “thoda simple” as Hinglish. Hinglish findings have an English explanation and clarification question, plus a language badge.
+
+After the client replies with `Need 5 pages and a contact form. Launch by March 20, 2027. Budget $4,000. We will provide all copy and images.`, use **Merge reply** to analyze the reply together with the original. Newly confirmed details retain exact quotes from the combined source, are labeled “From client reply,” and resolved missing decisions leave the missing list. The score change and actions are recorded in the change log.
+
 ## Technology
 
 - Vite 7, React 19, and strict TypeScript
@@ -59,7 +69,23 @@ The “modern” and “quickly” phrases are not converted into requirements. 
 
 The interface uses modern browser features where available: the View Transitions API, Popover API, `@starting-style`, scroll-driven animations, container queries, `:has()`, `light-dark()`, and `field-sizing`. Unsupported features have CSS or JavaScript fallbacks where needed; reduced-motion preferences are respected.
 
-The visual theme pairs warm cream and yellow with soft blue and deep navy. Small background bubbles drift gently, and the custom cursor follows the same bubble motif. Both decorations are subtle and the bubbles stop moving when reduced motion is enabled.
+The visual theme pairs warm cream and yellow with soft blue. Small background bubbles drift gently, and the custom cursor follows the same bubble motif. Both decorations are subtle and stop moving when reduced motion is enabled.
+
+## Architecture
+
+The app follows a client-only flow: **analyzer → store → UI → exporters**. The rule-based analyzer produces quote-backed findings; the reducer store manages edits, merged client replies, history, and the change log; React components display and edit the brief; exporters format the current record as Markdown, plain text, email, or JSON.
+
+When a client reply is merged, its text is appended to the source with a labeled separator and analyzed together with the original. Quote offsets remain indexes into that combined source, and confirmed items originating in a reply are labeled in the brief.
+
+## Tools, libraries and AI disclosure
+
+BriefReady uses React, TypeScript, Vite, Tailwind CSS, Lucide icons, and Vitest. The app does not use AI at runtime, call an AI API, or send request text to a server. AI coding assistants were used only to help draft and review code; the team reviewed and tested the project.
+
+## Team contributions
+
+- **Naiya Panchal:** Frontend and UI
+- **Harsh Savalia:** Rule engine and Grounding Guard
+- **Khush Patel:** Testing and QA
 
 ## Getting started
 
@@ -107,17 +133,23 @@ npm test
 ## Design decisions and limitations
 
 - **Deterministic, rule-based analysis:** the engine does not call an AI API and will not infer unstated requirements. Rule coverage is intentionally transparent and may miss phrasing it does not recognize.
-- **English-focused lexicon:** vague-term detection and many patterns are tuned for English; other languages can be pasted and displayed, but analysis coverage varies.
+- **Language coverage:** English is the primary language. Common Hinglish vague phrases are detected, with explanations and questions in English; other Hinglish phrasing and other languages may not be recognized consistently.
 - **Browser-only storage:** briefs are saved in localStorage on the current browser and device. They are not synced, backed up, or shared automatically.
+- **Reply interpretation:** a client reply is analyzed by the same deterministic rules. It updates matching categories, but the client must still review every resulting item and quote.
 - **Draft, not contract:** clients should confirm every requirement, estimate, and decision before work begins.
 
 ## Screenshots
 
 Add current screenshots to [`docs/screenshots/`](docs/screenshots/) to document the phone, tablet, and desktop layouts.
 
-## Future improvements
+## Round 3 roadmap
 
-- Expand language support and rule coverage with carefully tested examples
-- Add clearer ways to review, compare, and confirm changes with a client
-- Include more export templates and import/export of saved history
-- Add optional screenshot examples and a guided first-run walkthrough
+- Expand English and Hinglish rule coverage with quote-integrity tests
+- Improve review of successive client replies and their changes
+- Add more export options and user-controlled history backup
+- Add screenshots and a guided first-run walkthrough
+
+## Project links
+
+- Live demo: <https://tryhackme-five.vercel.app/>
+- Repository: <https://github.com/naiya2706/TRYHACKME>
