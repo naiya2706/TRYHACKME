@@ -190,6 +190,7 @@ export function App() {
                 if (state.liveMode) skipNextLiveRef.current = true;
                 dispatch({ type: 'MERGE_CLIENT_REPLY', reply });
               }}
+              onRestore={(brief) => dispatch({ type: 'IMPORT_BRIEF', brief })}
               onResolveConflict={(id, resolution) =>
                 dispatch({ type: 'RESOLVE_CONFLICT', id, resolution })
               }

@@ -38,6 +38,10 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Live analysis mode
 - Local history for up to 20 briefs
 - Copy as Markdown, plain text, client email, or questions only
+- Share questions as a compressed, read-only answer link
+- Copy answers in the versioned BriefReady reply format
+- Export PDF and DOCX documents, plus Markdown and JSON
+- Import and restore a validated JSON backup between browsers
 - Download Markdown and JSON
 - Light and dark themes
 - Full-viewport palette-based backgrounds, softly animated bubbles, and a bubble cursor

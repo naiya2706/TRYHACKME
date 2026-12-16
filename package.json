@@ -17,6 +17,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "docx": "^9.17.0",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

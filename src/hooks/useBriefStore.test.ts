@@ -228,6 +228,17 @@ describe('brief reducer', () => {
     );
   });
 
+  it('maps BriefReady reply format answers to stable question ids', () => {
+    const before = createBriefRecord('Build a modern website quickly');
+    const question = before.questions.find((item) => item.category === 'pages')!;
+    const reply = `[BRIEFREADY-REPLY v1]\nQ1: Home, About, and Contact\n-- Stable question ids --\nQ1_ID: ${question.id}`;
+    const after = mergeClientReply(before, reply);
+    const answered = after.questions.find((item) => item.id === question.id);
+
+    expect(answered?.status).toBe('answered');
+    expect(answered?.answerQuote?.text).toBe('Home, About, and Contact');
+  });
+
   it('does not mark an unrelated unclear phrase answered by another feature in its category', () => {
     const before = createBriefRecord('Build a simple website.');
     const unclearQuestion = before.questions.find((item) => item.id.startsWith('q-unclear-'))!;

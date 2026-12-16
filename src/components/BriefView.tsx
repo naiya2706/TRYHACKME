@@ -29,6 +29,7 @@ type BriefViewProps = {
   onUpdateTitle: (title: string) => void;
   onUpdateNotes: (notes: string) => void;
   onMergeReply: (reply: string) => void;
+  onRestore: (brief: BriefRecord) => void;
   onResolveConflict: (
     id: string,
     resolution: Exclude<ConflictStatus, 'conflicting'>
@@ -82,6 +83,7 @@ export function BriefView({
   onUpdateTitle,
   onUpdateNotes,
   onMergeReply,
+  onRestore,
   onResolveConflict,
   onEditConfirmed,
   onEditUnclear,
@@ -288,7 +290,7 @@ export function BriefView({
         </div>
 
         <div className="flex items-center justify-end">
-          <CopyMenu brief={brief} onCopied={onToast} />
+          <CopyMenu brief={brief} onCopied={onToast} onRestore={onRestore} />
         </div>
       </header>
 

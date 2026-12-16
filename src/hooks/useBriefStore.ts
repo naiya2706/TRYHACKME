@@ -117,6 +117,7 @@ export type Action =
   | { type: 'OPEN_HISTORY'; id: string }
   | { type: 'RENAME_HISTORY'; id: string; title: string }
   | { type: 'DELETE_HISTORY'; id: string }
+  | { type: 'IMPORT_BRIEF'; brief: BriefRecord }
   | { type: 'NEW_DRAFT' };
 
 function createChange(
@@ -221,6 +222,10 @@ function fieldValue(field: ConflictField, item: Item): string {
 
 function readStructuredAnswers(reply: string, replyStart: number): Map<string, Span> {
   const answers = new Map<string, Span>();
+  const stableIds = new Map<number, string>();
+  for (const match of reply.matchAll(/^Q(\d+)_ID:\s*(.+)$/gm)) {
+    stableIds.set(Number(match[1]), match[2].trim());
+  }
   const pattern = /^\s*\[?(q-[\w-]+)\]?\s*:\s*([^\r\n]+)\s*$/gm;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(reply)) !== null) {
@@ -228,6 +233,19 @@ function readStructuredAnswers(reply: string, replyStart: number): Map<string, S
     const localStart = match.index + match[0].indexOf(match[2]) + (match[2].length - match[2].trimStart().length);
     const start = replyStart + localStart;
     answers.set(match[1], {
+      start,
+      end: start + answer.length,
+      text: answer,
+    });
+  }
+  for (const match of reply.matchAll(/^Q(\d+)(?:\s*\[([^\]]+)\])?:\s*(.+)$/gm)) {
+    const number = Number(match[1]);
+    const id = match[2]?.trim() || stableIds.get(number);
+    if (!id) continue;
+    const answer = match[3].trim();
+    const localStart = match.index + match[0].indexOf(match[3]);
+    const start = replyStart + localStart;
+    answers.set(id, {
       start,
       end: start + answer.length,
       text: answer,
@@ -1003,6 +1021,20 @@ export function reducer(state: StoreState, action: Action): StoreState {
       const activeBrief =
         state.activeBrief?.id === action.id ? null : state.activeBrief;
       return { ...state, history, activeBrief };
+    }
+
+    case 'IMPORT_BRIEF': {
+      const imported: BriefRecord = {
+        ...action.brief,
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        ...state,
+        inputText: imported.original,
+        activeBrief: imported,
+        history: upsertHistory(state.history, imported),
+        undoSnapshot: null,
+      };
     }
 
     case 'NEW_DRAFT':

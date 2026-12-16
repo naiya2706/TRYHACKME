@@ -322,6 +322,7 @@ export function toClientEmail(brief: ExportableBrief): string {
 export function toJson(brief: ExportableBrief): string {
   return JSON.stringify(
     {
+      schemaVersion: 1,
       ...brief,
       replySpans: brief.replySpans ?? [],
       changeLog: brief.changeLog ?? [],

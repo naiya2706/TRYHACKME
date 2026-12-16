@@ -54,6 +54,7 @@ describe('brief exporters', () => {
       edited: true,
       quote: { text: 'website' },
     });
+    expect(json.schemaVersion).toBe(1);
   });
 
   it('exports the change log and reply-source metadata in Markdown and JSON', () => {
