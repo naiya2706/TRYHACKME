@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  readValidatedStorage,
   readRawStorage,
   readStorage,
   writeRawStorage,
@@ -37,5 +38,36 @@ describe('storage helpers', () => {
     expect(readStorage('brief', [])).toEqual([]);
     expect(writeStorage('brief', ['saved'])).toBe(false);
     expect(writeRawStorage('theme', 'dark')).toBe(false);
+  });
+
+  it('clears malformed persisted data and reports recovery', () => {
+    const values = new Map([['history', '{broken']]);
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        removeItem: (key: string) => values.delete(key),
+      },
+    });
+
+    expect(readValidatedStorage('history', [], Array.isArray)).toEqual({
+      value: [],
+      recovered: true,
+    });
+    expect(values.has('history')).toBe(false);
+  });
+
+  it('clears valid JSON with an invalid schema and reports recovery', () => {
+    const values = new Map([['live-mode', '"sometimes"']]);
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        removeItem: (key: string) => values.delete(key),
+      },
+    });
+
+    expect(
+      readValidatedStorage('live-mode', false, (value): value is boolean => typeof value === 'boolean')
+    ).toEqual({ value: false, recovered: true });
+    expect(values.has('live-mode')).toBe(false);
   });
 });

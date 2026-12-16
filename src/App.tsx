@@ -19,6 +19,12 @@ export function App() {
   const [briefVisible, setBriefVisible] = useState(false);
 
   useEffect(() => {
+    if (state.storageRecovered) {
+      setToastMessage('Corrupted saved data was reset safely. Your app is ready to use.');
+    }
+  }, [state.storageRecovered]);
+
+  useEffect(() => {
     const target = briefWorkspaceRef.current;
     if (!target || !state.activeBrief || typeof IntersectionObserver === 'undefined') {
       setBriefVisible(false);

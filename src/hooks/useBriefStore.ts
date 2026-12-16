@@ -18,7 +18,7 @@ import type {
   Span,
   UnclearItem,
 } from '../engine/types';
-import { readStorage, writeStorage } from './useLocalStorage';
+import { readValidatedStorage, writeStorage } from './useLocalStorage';
 
 export type BriefRecord = Brief & {
   id: string;
@@ -43,12 +43,156 @@ export type StoreState = {
   history: BriefRecord[];
   liveMode: boolean;
   undoSnapshot: UndoSnapshot | null;
+  storageRecovered?: boolean;
 };
 
 const HISTORY_KEY = 'briefready:history';
 const ACTIVE_KEY = 'briefready:active';
 const LIVE_MODE_KEY = 'briefready:live-mode';
 const MAX_HISTORY = 20;
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isValidSpan(value: unknown, original: string): value is Span {
+  if (!isObject(value)) return false;
+  return (
+    typeof value.start === 'number' &&
+    Number.isInteger(value.start) &&
+    typeof value.end === 'number' &&
+    Number.isInteger(value.end) &&
+    value.start >= 0 &&
+    value.end > value.start &&
+    value.end <= original.length &&
+    isString(value.text) &&
+    value.text.length > 0 &&
+    original.slice(value.start, value.end) === value.text
+  );
+}
+
+function isValidPersistedBrief(value: unknown): value is BriefRecord {
+  if (!isObject(value) || !isString(value.original)) return false;
+  if (
+    !isString(value.id) ||
+    !isString(value.title) ||
+    !isString(value.createdAt) ||
+    !isString(value.updatedAt) ||
+    (value.notes !== undefined && !isString(value.notes)) ||
+    typeof value.completeness !== 'number' ||
+    !Number.isFinite(value.completeness)
+  ) {
+    return false;
+  }
+
+  const isItemList = (items: unknown, requireQuote: boolean) =>
+    Array.isArray(items) &&
+    items.every(
+      (item) =>
+        isObject(item) &&
+        isString(item.id) &&
+        isString(item.text) &&
+        isString(item.category) &&
+        (item.quote === undefined
+          ? !requireQuote
+          : isValidSpan(item.quote, value.original as string))
+    );
+  const isMissingList = (items: unknown) =>
+    Array.isArray(items) &&
+    items.every(
+      (item) =>
+        isObject(item) &&
+        isString(item.id) &&
+        isString(item.text) &&
+        isString(item.category) &&
+        ['critical', 'important', 'nice'].includes(String(item.priority)) &&
+        isString(item.question)
+    );
+  const isSpanList = (spans: unknown) =>
+    Array.isArray(spans) && spans.every((span) => isValidSpan(span, value.original as string));
+
+  if (
+    !isItemList(value.confirmed, true) ||
+    !isItemList(value.unclear, true) ||
+    !isMissingList(value.missing) ||
+    !Array.isArray(value.deliverables) ||
+    !value.deliverables.every(
+      (item) =>
+        isObject(item) &&
+        isString(item.id) &&
+        isString(item.text) &&
+        isString(item.category) &&
+        typeof item.done === 'boolean' &&
+        ['confirmed', 'pending'].includes(String(item.source))
+    ) ||
+    !Array.isArray(value.questions) ||
+    !value.questions.every(
+      (question) =>
+        isObject(question) &&
+        isString(question.id) &&
+        isString(question.text) &&
+        isString(question.category) &&
+        ['critical', 'important', 'nice', 'clarify'].includes(String(question.priority)) &&
+        (question.answerQuote === undefined ||
+          isValidSpan(question.answerQuote, value.original as string)) &&
+        ['open', 'answered', 'conflicting'].includes(String(question.status ?? 'open'))
+    )
+  ) {
+    return false;
+  }
+
+  if (value.replySpans !== undefined && !isSpanList(value.replySpans)) return false;
+  if (
+    value.changeLog !== undefined &&
+    (!Array.isArray(value.changeLog) ||
+      !value.changeLog.every(
+        (entry) =>
+          isObject(entry) &&
+          isString(entry.id) &&
+          isString(entry.time) &&
+          isString(entry.action) &&
+          isString(entry.detail)
+      ))
+  ) {
+    return false;
+  }
+  if (
+    value.outOfScope !== undefined &&
+    (!Array.isArray(value.outOfScope) ||
+      !value.outOfScope.every(
+        (item) =>
+          isObject(item) &&
+          isString(item.id) &&
+          isString(item.text) &&
+          isString(item.category) &&
+          isValidSpan(item.quote, value.original as string)
+      ))
+  ) {
+    return false;
+  }
+  if (
+    value.conflicts !== undefined &&
+    (!Array.isArray(value.conflicts) ||
+      !value.conflicts.every(
+        (conflict) =>
+          isObject(conflict) &&
+          isString(conflict.id) &&
+          isString(conflict.category) &&
+          ['conflicting', 'keep-old', 'use-new', 'to-be-confirmed'].includes(
+            String(conflict.status)
+          ) &&
+          isValidSpan(conflict.oldQuote, value.original as string) &&
+          isValidSpan(conflict.newQuote, value.original as string)
+      ))
+  ) {
+    return false;
+  }
+  return true;
+}
 
 function makeId(prefix = 'id'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1051,8 +1195,15 @@ export function reducer(state: StoreState, action: Action): StoreState {
 }
 
 function initState(): StoreState {
-  const history = readStorage<BriefRecord[]>(HISTORY_KEY, []).map((record) => ({
+  const historyRead = readValidatedStorage<BriefRecord[]>(
+    HISTORY_KEY,
+    [],
+    (value): value is BriefRecord[] =>
+      Array.isArray(value) && value.length <= MAX_HISTORY && value.every(isValidPersistedBrief)
+  );
+  const history = historyRead.value.map((record) => ({
     ...record,
+    notes: record.notes ?? '',
     replySpans: record.replySpans ?? [],
     changeLog: record.changeLog ?? [],
     outOfScope: record.outOfScope ?? [],
@@ -1062,8 +1213,18 @@ function initState(): StoreState {
       status: question.status ?? 'open',
     })),
   }));
-  const savedActiveId = readStorage<string | null>(ACTIVE_KEY, null);
-  const liveMode = readStorage<boolean>(LIVE_MODE_KEY, false);
+  const activeRead = readValidatedStorage<string | null>(
+    ACTIVE_KEY,
+    null,
+    (value): value is string | null => value === null || typeof value === 'string'
+  );
+  const liveModeRead = readValidatedStorage<boolean>(
+    LIVE_MODE_KEY,
+    false,
+    (value): value is boolean => typeof value === 'boolean'
+  );
+  const savedActiveId = activeRead.value;
+  const liveMode = liveModeRead.value;
   const activeBrief = savedActiveId
     ? history.find((h) => h.id === savedActiveId) ?? history[0] ?? null
     : history[0] ?? null;
@@ -1074,6 +1235,8 @@ function initState(): StoreState {
     history,
     liveMode,
     undoSnapshot: null,
+    storageRecovered:
+      historyRead.recovered || activeRead.recovered || liveModeRead.recovered,
   };
 }
 

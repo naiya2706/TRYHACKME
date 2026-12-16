@@ -122,9 +122,11 @@ npm run build
 npm run preview
 npm test
 npm run eval
+npm run test:e2e
 ```
 
 `npm run eval` runs the 100-request labeled corpus, checks exact quote integrity, and reports category-level and overall precision/recall alongside a simple keyword-only baseline.
+`npm run test:e2e` builds and serves the production bundle, then runs the browser journeys with Playwright. Install its browser once with `npx playwright install chromium`.
 
 ## Project structure
 
@@ -151,6 +153,7 @@ npm run eval
 - **Deterministic, rule-based analysis:** the engine does not call an AI API and will not infer unstated requirements. Rule coverage is intentionally transparent and may miss phrasing it does not recognize.
 - **Language coverage:** English is the primary language. Common Hinglish vague phrases are detected, with explanations and questions in English; other Hinglish phrasing and other languages may not be recognized consistently.
 - **Browser-only storage:** briefs are saved in localStorage on the current browser and device. They are not synced, backed up, or shared automatically.
+- **Recovery and security:** invalid saved data is reset safely with an in-app notice, and render errors are contained by a reload screen. The deployed app uses a same-origin Content Security Policy and system fonts; analysis and export features make no external service calls.
 - **Reply interpretation:** a client reply is analyzed by the same deterministic rules. It updates matching categories, but the client must still review every resulting item and quote.
 - **Conflict matching:** conflict checks are limited to detected deadline, budget, page-count, platform, and device values. They are deterministic rules, not a substitute for reviewing the quoted client statements.
 - **Draft, not contract:** clients should confirm every requirement, estimate, and decision before work begins.
