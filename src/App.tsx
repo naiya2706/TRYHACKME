@@ -190,6 +190,9 @@ export function App() {
                 if (state.liveMode) skipNextLiveRef.current = true;
                 dispatch({ type: 'MERGE_CLIENT_REPLY', reply });
               }}
+              onResolveConflict={(id, resolution) =>
+                dispatch({ type: 'RESOLVE_CONFLICT', id, resolution })
+              }
               onEditConfirmed={(id, text) =>
                 dispatch({ type: 'EDIT_CONFIRMED', id, text })
               }

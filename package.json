@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
+    "eval": "vitest run src/engine/corpus/eval.test.ts",
     "test:watch": "vitest"
   },
   "dependencies": {

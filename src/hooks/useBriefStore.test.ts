@@ -200,6 +200,144 @@ describe('brief reducer', () => {
     expect(after.deliverables.find((item) => item.id === checkedId)?.done).toBe(true);
   });
 
+  it('maps free-text client replies to stable questions and stores exact answer quotes', () => {
+    const before = createBriefRecord('Build a website');
+    const question = before.questions.find((item) => item.category === 'pages')!;
+    const after = mergeClientReply(before, 'Need 5 pages.');
+    const answered = after.questions.find((item) => item.id === question.id);
+
+    expect(answered?.status).toBe('answered');
+    expect(answered?.answerQuote?.text).toBe('5 pages');
+    expect(after.questions.some((item) => item.id === question.id)).toBe(true);
+    expect(after.original.slice(answered!.answerQuote!.start, answered!.answerQuote!.end)).toBe(
+      answered!.answerQuote!.text
+    );
+  });
+
+  it('maps a structured reply to the stable question id', () => {
+    const before = createBriefRecord('Build a website');
+    const question = before.questions.find((item) => item.category === 'budget')!;
+    const reply = `${question.id}: Budget $4,000`;
+    const after = mergeClientReply(before, reply);
+    const answered = after.questions.find((item) => item.id === question.id);
+
+    expect(answered?.status).toBe('answered');
+    expect(answered?.answerQuote?.text).toBe('Budget $4,000');
+    expect(after.original.slice(answered!.answerQuote!.start, answered!.answerQuote!.end)).toBe(
+      answered!.answerQuote!.text
+    );
+  });
+
+  it('does not mark an unrelated unclear phrase answered by another feature in its category', () => {
+    const before = createBriefRecord('Build a simple website.');
+    const unclearQuestion = before.questions.find((item) => item.id.startsWith('q-unclear-'))!;
+    const after = mergeClientReply(before, 'Need login.');
+
+    expect(after.questions.find((item) => item.id === unclearQuestion.id)?.status).toBe('open');
+  });
+
+  it('tracks conflicting page, deadline, budget, and platform values without overwriting either quote', () => {
+    const original =
+      'Build a website with 5 pages in React, launch by March 20, 2027, budget $4,000.';
+    const before = createBriefRecord(original);
+    const reply =
+      'Use 6 pages in Next.js, launch by April 15, 2027, budget $5,000.';
+    const after = mergeClientReply(before, reply);
+
+    expect(after.conflicts.map((item) => item.category)).toEqual(
+      expect.arrayContaining(['pages', 'deadline', 'budget', 'platform'])
+    );
+    expect(after.completeness).toBeLessThan(before.completeness);
+    for (const conflict of after.conflicts) {
+      expect(after.original.slice(conflict.oldQuote.start, conflict.oldQuote.end)).toBe(
+        conflict.oldQuote.text
+      );
+      expect(after.original.slice(conflict.newQuote.start, conflict.newQuote.end)).toBe(
+        conflict.newQuote.text
+      );
+      expect(conflict.status).toBe('conflicting');
+    }
+    expect(after.questions.some((question) => question.status === 'conflicting')).toBe(true);
+  });
+
+  it.each([
+    ['keep-old', 'March 20, 2027'],
+    ['use-new', 'April 15, 2027'],
+  ] as const)('logs conflict resolution "%s" and retains the selected value', (resolution, selectedDate) => {
+    const before = createBriefRecord('Launch by March 20, 2027.');
+    const merged = mergeClientReply(before, 'Launch by April 15, 2027.');
+    const conflict = merged.conflicts.find((item) => item.category === 'deadline')!;
+    const state: StoreState = {
+      inputText: merged.original,
+      activeBrief: merged,
+      history: [merged],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+
+    const resolved = reducer(state, {
+      type: 'RESOLVE_CONFLICT',
+      id: conflict.id,
+      resolution,
+    });
+
+    expect(resolved.activeBrief?.conflicts.find((item) => item.id === conflict.id)?.status).toBe(
+      resolution
+    );
+    expect(resolved.activeBrief?.confirmed.some((item) => item.quote?.text.includes(selectedDate))).toBe(
+      true
+    );
+    expect(resolved.activeBrief?.changeLog.at(-1)).toMatchObject({
+      action: 'conflict resolved',
+    });
+  });
+
+  it('marks a conflict to be confirmed without treating either value as accepted', () => {
+    const before = createBriefRecord('Launch by March 20, 2027.');
+    const merged = mergeClientReply(before, 'Launch by April 15, 2027.');
+    const conflict = merged.conflicts.find((item) => item.category === 'deadline')!;
+    const state: StoreState = {
+      inputText: merged.original,
+      activeBrief: merged,
+      history: [merged],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+
+    const resolved = reducer(state, {
+      type: 'RESOLVE_CONFLICT',
+      id: conflict.id,
+      resolution: 'to-be-confirmed',
+    });
+
+    expect(resolved.activeBrief?.confirmed.some((item) => item.category === 'deadline')).toBe(false);
+    expect(resolved.activeBrief?.questions.find((item) => item.category === 'deadline')?.status).toBe(
+      'open'
+    );
+    expect(resolved.activeBrief?.completeness).toBeLessThan(merged.completeness);
+  });
+
+  it('makes merging an identical reply idempotent and keeps quotes exact over multiple replies', () => {
+    const first = mergeClientReply(createBriefRecord('Build a website'), 'Need 5 pages.');
+    expect(mergeClientReply(first, 'Need 5 pages.')).toBe(first);
+    const second = mergeClientReply(first, 'Use React and launch by March 20, 2027.');
+    const third = mergeClientReply(second, 'Budget $4,000.');
+
+    expect(third.replySpans).toHaveLength(3);
+    for (const item of [...third.confirmed, ...third.unclear]) {
+      expect(item.quote).toBeDefined();
+      expect(third.original.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
+    for (const conflict of third.conflicts) {
+      expect(third.original.slice(conflict.oldQuote.start, conflict.oldQuote.end)).toBe(
+        conflict.oldQuote.text
+      );
+      expect(third.original.slice(conflict.newQuote.start, conflict.newQuote.end)).toBe(
+        conflict.newQuote.text
+      );
+    }
+  });
+
   it('records creation and reducer-level client-reply merge changes', () => {
     const emptyState: StoreState = {
       inputText: '',

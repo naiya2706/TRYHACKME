@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import { analyzeRequest } from '../engine/analyzer';
-import { CATEGORY_LIST } from '../engine/categories';
+import { CATEGORY_LIST, CATEGORY_MAP } from '../engine/categories';
 import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
 import type {
   Brief,
+  BriefConflict,
   Category,
   ChangeLogAction,
   ChangeLogEntry,
+  ConflictField,
+  ConflictStatus,
   DeliverableItem,
   Item,
   MissingItem,
@@ -72,7 +75,13 @@ function recalculateCompleteness(brief: BriefRecord): number {
   );
   const raw = (confirmedWeight / totalWeight) * 100;
   const penalty = Math.min(24, brief.unclear.length * 3);
-  return Math.max(0, Math.min(100, Math.round(raw - penalty)));
+  const conflictPenalty = Math.min(
+    24,
+    (brief.conflicts ?? []).filter(
+      (conflict) => conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
+    ).length * 8
+  );
+  return Math.max(0, Math.min(100, Math.round(raw - penalty - conflictPenalty)));
 }
 
 function upsertHistory(history: BriefRecord[], record: BriefRecord): BriefRecord[] {
@@ -84,6 +93,7 @@ export type Action =
   | { type: 'SET_INPUT'; text: string }
   | { type: 'GENERATE'; text: string; title?: string; reuseActiveId?: boolean }
   | { type: 'MERGE_CLIENT_REPLY'; reply: string }
+  | { type: 'RESOLVE_CONFLICT'; id: string; resolution: Exclude<ConflictStatus, 'conflicting'> }
   | { type: 'SET_LIVE_MODE'; enabled: boolean }
   | { type: 'UPDATE_TITLE'; title: string }
   | { type: 'UPDATE_NOTES'; notes: string }
@@ -165,8 +175,70 @@ function clientReplyContainsQuote(quote: Span | undefined, replySpans: Span[]): 
   );
 }
 
+function conflictField(category: Category): ConflictField | null {
+  if (
+    category === 'deadline' ||
+    category === 'budget' ||
+    category === 'pages' ||
+    category === 'devices' ||
+    category === 'platform'
+  ) {
+    return category;
+  }
+  return null;
+}
+
+function fieldValue(field: ConflictField, item: Item): string {
+  if (field === 'pages') {
+    const count = item.text.match(/\b(?:includes?|scope includes)\s+(\d+)\b/i);
+    if (count) return count[1];
+  }
+  const raw = item.quote?.text ?? item.text;
+  if (field === 'budget') {
+    const amount = raw.match(/(?:[$€£₹]\s*|(?:Rs\.?|INR|USD|EUR|GBP|AUD|CAD)\s*)?(\d[\d,]*(?:\.\d{1,2})?)\s*([kKmM])?/);
+    if (amount) {
+      const multiplier = { k: 1_000, m: 1_000_000 }[
+        (amount[2] ?? '').toLowerCase() as 'k' | 'm'
+      ] ?? 1;
+      const currency = /[$]/.test(raw)
+        ? 'usd'
+        : /[€]/.test(raw)
+          ? 'eur'
+          : /[£]/.test(raw)
+            ? 'gbp'
+            : /[₹]|\b(?:Rs\.?|INR|rupees?)\b/i.test(raw)
+              ? 'inr'
+              : '';
+      return `${Number(amount[1].replace(/,/g, '')) * multiplier}:${currency}`;
+    }
+  }
+  return raw
+    .toLowerCase()
+    .replace(/^(?:deadline|target date|timeline|budget(?: stated)?|platform(?: \/ tech)?|supported devices|device target|scope includes)\s*:\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function readStructuredAnswers(reply: string, replyStart: number): Map<string, Span> {
+  const answers = new Map<string, Span>();
+  const pattern = /^\s*\[?(q-[\w-]+)\]?\s*:\s*([^\r\n]+)\s*$/gm;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(reply)) !== null) {
+    const answer = match[2].trim();
+    const localStart = match.index + match[0].indexOf(match[2]) + (match[2].length - match[2].trimStart().length);
+    const start = replyStart + localStart;
+    answers.set(match[1], {
+      start,
+      end: start + answer.length,
+      text: answer,
+    });
+  }
+  return answers;
+}
+
 export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRecord {
   if (!replyText.trim()) return brief;
+  if ((brief.replySpans ?? []).some((span) => span.text === replyText)) return brief;
 
   const replyStart = brief.original.length + CLIENT_REPLY_SEPARATOR.length;
   const original = `${brief.original}${CLIENT_REPLY_SEPARATOR}${replyText}`;
@@ -222,6 +294,43 @@ export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRe
         }
       : item;
   });
+  const replyConfirmed = confirmed.filter((item) =>
+    clientReplyContainsQuote(item.quote, [replySpan])
+  );
+  const conflictsByKey = new Map(
+    (brief.conflicts ?? []).map((conflict) => [
+      `${conflict.category}:${conflict.oldQuote.start}:${conflict.newQuote.start}`,
+      conflict,
+    ])
+  );
+  const conflictFields: ConflictField[] = ['deadline', 'budget', 'pages', 'devices', 'platform'];
+  for (const field of conflictFields) {
+    const newItems = replyConfirmed.filter((item) => conflictField(item.category) === field);
+    const previousItems = brief.confirmed.filter(
+      (item) => conflictField(item.category) === field && !clientReplyContainsQuote(item.quote, [replySpan])
+    );
+    for (const oldItem of previousItems) {
+      for (const newItem of newItems) {
+        if (!oldItem.quote || !newItem.quote) continue;
+        const oldValue = fieldValue(field, oldItem);
+        const newValue = fieldValue(field, newItem);
+        if (!oldValue || !newValue || oldValue === newValue) continue;
+        const key = `${field}:${oldItem.quote.start}:${newItem.quote.start}`;
+        if (conflictsByKey.has(key)) continue;
+        const conflict: BriefConflict = {
+          id: `conf-${field}-${oldItem.quote.start}-${newItem.quote.start}`,
+          category: field,
+          oldQuote: oldItem.quote,
+          newQuote: newItem.quote,
+          oldValue,
+          newValue,
+          status: 'conflicting',
+        };
+        conflictsByKey.set(key, conflict);
+      }
+    }
+  }
+  const conflicts = [...conflictsByKey.values()];
   const matchedDeliverableIds = new Set<string>();
   const deliverables: DeliverableItem[] = analyzed.deliverables.map((item) => {
     const previous =
@@ -241,19 +350,65 @@ export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRe
     matchedDeliverableIds.add(previous.id);
     return { ...item, id: previous.id, done: previous.done };
   });
-  const questions = analyzed.questions.map((item) => {
+  const structuredAnswers = readStructuredAnswers(replyText, replyStart);
+  const answeredQuotes = new Map<Category, Span>();
+  for (const item of replyConfirmed) {
+    if (item.quote) answeredQuotes.set(item.category, item.quote);
+  }
+  const conflictingCategories = new Set(
+    conflicts
+      .filter((conflict) => conflict.status === 'conflicting')
+      .map((conflict) => conflict.category)
+  );
+  const analyzedQuestions = analyzed.questions.map((item) => {
     const previous =
+      brief.questions.find((existing) => existing.id === item.id) ??
       brief.questions.find(
         (existing) =>
           existing.category === item.category &&
-          existing.priority === item.priority &&
+          existing.id.startsWith(item.id.startsWith('q-unclear-') ? 'q-unclear-' : 'q-missing-') &&
           existing.text === item.text
-      ) ??
-      brief.questions.find(
-        (existing) =>
-          existing.category === item.category && existing.priority === item.priority
       );
     return previous ? { ...item, id: previous.id, text: previous.text } : item;
+  });
+  const questionIds = new Set(analyzedQuestions.map((question) => question.id));
+  const preservedQuestions = brief.questions.filter(
+    (question) => {
+      const field = conflictField(question.category);
+      return (
+        !questionIds.has(question.id) &&
+        (!question.id.startsWith('q-missing-') && !question.id.startsWith('q-unclear-') ||
+          question.status === 'answered' ||
+          question.status === 'conflicting' ||
+          (!question.id.startsWith('q-unclear-') &&
+            (answeredQuotes.has(question.category) || structuredAnswers.has(question.id))) ||
+          (field !== null && conflictingCategories.has(field)))
+      );
+    }
+  );
+  for (const conflictCategory of conflictingCategories) {
+    if (analyzedQuestions.some((question) => question.category === conflictCategory)) continue;
+    const meta = CATEGORY_MAP[conflictCategory];
+    analyzedQuestions.push({
+      id: `q-${conflictCategory}-conflict`,
+      text: meta.missingQuestion,
+      category: conflictCategory,
+      priority: meta.priority,
+      status: 'open',
+    });
+  }
+  const questions = [...analyzedQuestions, ...preservedQuestions].map((question) => {
+    const field = conflictField(question.category);
+    const isConflicting = field !== null && conflictingCategories.has(field);
+    const answerQuote =
+      structuredAnswers.get(question.id) ??
+      (!question.id.startsWith('q-unclear-') ? answeredQuotes.get(question.category) : undefined) ??
+      question.answerQuote;
+    return {
+      ...question,
+      status: isConflicting ? 'conflicting' as const : answerQuote ? 'answered' as const : 'open' as const,
+      answerQuote,
+    };
   });
   const beforeScore = brief.completeness;
   const confirmedCategories = new Set(confirmed.map((item) => item.category));
@@ -266,7 +421,11 @@ export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRe
     0,
     Math.min(
       100,
-      Math.round((confirmedWeight / totalWeight) * 100 - Math.min(24, unclear.length * 3))
+      Math.round(
+        (confirmedWeight / totalWeight) * 100 -
+          Math.min(24, unclear.length * 3) -
+          Math.min(24, conflicts.filter((conflict) => conflict.status === 'conflicting').length * 8)
+      )
     )
   );
   const changeLog = [
@@ -282,6 +441,8 @@ export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRe
     missing,
     deliverables,
     questions,
+    outOfScope: analyzed.outOfScope,
+    conflicts,
     completeness,
     createdAt: brief.createdAt,
     id: brief.id,
@@ -344,6 +505,7 @@ export function reducer(state: StoreState, action: Action): StoreState {
     case 'MERGE_CLIENT_REPLY': {
       if (!state.activeBrief || !action.reply.trim()) return state;
       const activeBrief = mergeClientReply(state.activeBrief, action.reply);
+      if (activeBrief === state.activeBrief) return state;
       return {
         ...state,
         inputText: activeBrief.original,
@@ -351,6 +513,76 @@ export function reducer(state: StoreState, action: Action): StoreState {
         history: upsertHistory(state.history, activeBrief),
         undoSnapshot: null,
       };
+    }
+
+    case 'RESOLVE_CONFLICT': {
+      if (!state.activeBrief) return state;
+      const conflict = (state.activeBrief.conflicts ?? []).find((item) => item.id === action.id);
+      if (
+        !conflict ||
+        (conflict.status !== 'conflicting' && conflict.status !== 'to-be-confirmed')
+      ) {
+        return state;
+      }
+      let confirmed = state.activeBrief.confirmed;
+      if (action.resolution === 'keep-old') {
+        confirmed = confirmed.filter(
+          (item) =>
+            item.quote?.start !== conflict.newQuote.start ||
+            item.quote?.end !== conflict.newQuote.end
+        );
+      } else if (action.resolution === 'use-new') {
+        confirmed = confirmed.filter(
+          (item) =>
+            item.quote?.start !== conflict.oldQuote.start ||
+            item.quote?.end !== conflict.oldQuote.end
+        );
+      } else {
+        confirmed = confirmed.filter(
+          (item) =>
+            !(
+              (item.quote?.start === conflict.oldQuote.start &&
+                item.quote?.end === conflict.oldQuote.end) ||
+              (item.quote?.start === conflict.newQuote.start &&
+                item.quote?.end === conflict.newQuote.end)
+            )
+        );
+      }
+      const conflicts = state.activeBrief.conflicts.map((item) =>
+        item.id === conflict.id ? { ...item, status: action.resolution } : item
+      );
+      const remainingConflict = conflicts.some(
+        (item) =>
+          item.category === conflict.category &&
+          item.status === 'conflicting'
+      );
+      const questions = state.activeBrief.questions.map((question) =>
+        question.category !== conflict.category
+          ? question
+          : {
+              ...question,
+              status: remainingConflict
+                ? 'conflicting' as const
+                : action.resolution === 'to-be-confirmed'
+                  ? 'open' as const
+                  : 'answered' as const,
+              answerQuote:
+                action.resolution === 'keep-old'
+                  ? conflict.oldQuote
+                  : action.resolution === 'use-new'
+                    ? conflict.newQuote
+                    : undefined,
+            }
+      );
+      const detail =
+        action.resolution === 'to-be-confirmed'
+          ? `Marked the ${conflict.category} conflict to be confirmed.`
+          : `Kept the ${action.resolution === 'keep-old' ? 'original' : 'new'} ${conflict.category} value.`;
+      return commitActive(
+        state,
+        { ...state.activeBrief, confirmed, conflicts, questions },
+        createChange('conflict resolved', detail)
+      );
     }
 
     case 'UPDATE_TITLE': {
@@ -575,6 +807,7 @@ export function reducer(state: StoreState, action: Action): StoreState {
         text,
         category,
         priority: 'important',
+        status: 'open',
       };
       return commitActive(
         state,
@@ -790,6 +1023,12 @@ function initState(): StoreState {
     ...record,
     replySpans: record.replySpans ?? [],
     changeLog: record.changeLog ?? [],
+    outOfScope: record.outOfScope ?? [],
+    conflicts: record.conflicts ?? [],
+    questions: (record.questions ?? []).map((question) => ({
+      ...question,
+      status: question.status ?? 'open',
+    })),
   }));
   const savedActiveId = readStorage<string | null>(ACTIVE_KEY, null);
   const liveMode = readStorage<boolean>(LIVE_MODE_KEY, false);

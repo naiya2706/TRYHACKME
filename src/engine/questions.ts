@@ -31,6 +31,7 @@ export function buildQuestions(
         text: item.question,
         category: item.category,
         priority: item.priority,
+        status: 'open',
       });
     }
   }
@@ -45,6 +46,7 @@ export function buildQuestions(
         text: item.question,
         category: item.category,
         priority: inferredPriority === 'nice' ? 'clarify' : inferredPriority,
+        status: 'open',
       });
     }
   }

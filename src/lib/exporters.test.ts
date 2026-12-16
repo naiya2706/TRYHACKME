@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRequest } from '../engine/analyzer';
+import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
 import {
   toClientEmail,
   toJson,
@@ -84,5 +85,38 @@ describe('brief exporters', () => {
     expect(json.changeLog).toEqual(updatedBrief.changeLog);
     expect(json.replySpans).toEqual(updatedBrief.replySpans);
     expect(json.confirmed[0].fromClientReply).toBe(true);
+  });
+
+  it('exports exact exclusions, question statuses, and both sides of conflicts', () => {
+    const request = 'We do not need a contact form. Launch by March 20, 2027.';
+    const original = `${request}${CLIENT_REPLY_SEPARATOR}Launch by April 15, 2027.`;
+    const analyzed = analyzeRequest(original);
+    const oldQuote = analyzed.confirmed.find((item) => item.quote?.text.includes('March'))!.quote!;
+    const newQuote = analyzed.confirmed.find((item) => item.quote?.text.includes('April'))!.quote!;
+    const exportBrief = {
+      ...analyzed,
+      conflicts: [
+        {
+          id: 'conf-deadline-test',
+          category: 'deadline' as const,
+          oldQuote,
+          newQuote,
+          oldValue: 'march 20, 2027',
+          newValue: 'april 15, 2027',
+          status: 'conflicting' as const,
+        },
+      ],
+    };
+
+    const markdown = toMarkdown(exportBrief);
+    const plainText = toPlainText(exportBrief);
+
+    expect(markdown).toContain('## Out of Scope (Client Said No) (1)');
+    expect(markdown).toContain('We do not need a contact form');
+    expect(markdown).toContain('**deadline** (conflicting)');
+    expect(markdown).toContain('by March 20, 2027');
+    expect(markdown).toContain('by April 15, 2027');
+    expect(plainText).toContain('OUT OF SCOPE (1)');
+    expect(plainText).toContain('CONFLICTS');
   });
 });

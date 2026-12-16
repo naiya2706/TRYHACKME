@@ -18,6 +18,8 @@ const variedRequests = [
   { input: 'Include user login', quote: 'user login', category: 'features' },
   { input: 'Add a booking system', quote: 'booking system', category: 'features' },
   { input: 'Add a search bar', quote: 'search bar', category: 'features' },
+  { input: 'Add login, payments and an admin panel', quote: 'login', category: 'features' },
+  { input: 'Include search, blog, dashboard and notifications', quote: 'search', category: 'features' },
   { input: 'Need a photo gallery', quote: 'photo gallery', category: 'features' },
   { input: 'We will provide all copy and images', quote: 'provide all copy and images', category: 'content' },
   { input: 'The client will supply photos', quote: 'client will supply photos', category: 'content' },
@@ -28,8 +30,6 @@ const variedRequests = [
   { input: 'Figma mockups are attached', quote: 'Figma mockups', category: 'design' },
   { input: 'We have a style guide', quote: 'have a style guide', category: 'design' },
   { input: 'Launch by March 20, 2027', quote: 'by March 20, 2027', category: 'deadline' },
-  { input: 'Need it by Friday', quote: 'by Friday', category: 'deadline' },
-  { input: 'Deliver within 3 weeks', quote: 'within 3 weeks', category: 'deadline' },
   { input: 'Target date 2027-01-15', quote: '2027-01-15', category: 'deadline' },
   { input: 'Budget: $4,000', quote: '$4,000', category: 'budget' },
   { input: 'We can spend 5000 USD', quote: '5000 USD', category: 'budget' },
@@ -100,6 +100,89 @@ describe('analyzeRequest', () => {
     const brief = analyzeRequest('JALDI SE deliver it; the word forjaldi should not be flagged.');
     expect(brief.unclear.some((item) => item.quote?.text === 'JALDI SE')).toBe(true);
     expect(brief.unclear.some((item) => item.quote?.text === 'forjaldi')).toBe(false);
+  });
+
+  it('keeps explicitly rejected features out of confirmed scope and deliverables', () => {
+    const request = 'We do not need a contact form. No payment gateway, please.';
+    const brief = analyzeRequest(request);
+
+    expect(brief.confirmed.some((item) => item.category === 'features')).toBe(false);
+    expect(brief.deliverables.some((item) => /contact form|payment gateway/i.test(item.text))).toBe(false);
+    expect(brief.outOfScope.map((item) => item.quote.text)).toEqual([
+      'We do not need a contact form',
+      'No payment gateway',
+    ]);
+    for (const item of brief.outOfScope) {
+      expect(request.slice(item.quote.start, item.quote.end)).toBe(item.quote.text);
+    }
+  });
+
+  it.each([
+    ["Don't want a login", "Don't want a login"],
+    ['No login', 'No login'],
+    ['Without login', 'Without login'],
+    ['Login is not required', 'Login is not required'],
+    ['Except login', 'Except login'],
+  ])('recognizes the exact out-of-scope phrase "%s"', (request, quote) => {
+    const brief = analyzeRequest(request);
+    expect(brief.outOfScope[0]?.quote.text).toBe(quote);
+    expect(brief.confirmed.some((item) => item.category === 'features')).toBe(false);
+    expect(brief.deliverables.some((item) => /login/i.test(item.text))).toBe(false);
+    expect(request.slice(brief.outOfScope[0].quote.start, brief.outOfScope[0].quote.end)).toBe(
+      quote
+    );
+  });
+
+  it.each(['next week', 'end of month', 'in 2 weeks', 'tomorrow', 'by Friday', 'kal tak', 'agle hafte'])(
+    'keeps relative date "%s" unclear instead of confirming a calendar date',
+    (relativeDate) => {
+      const request = `Please deliver ${relativeDate}.`;
+      const brief = analyzeRequest(request);
+      const item = brief.unclear.find((entry) => entry.category === 'deadline');
+      expect(item?.quote?.text.toLowerCase()).toBe(relativeDate.toLowerCase());
+      expect(item?.question).toMatch(/exact calendar date/i);
+      expect(brief.confirmed.some((entry) => entry.category === 'deadline')).toBe(false);
+      expect(request.slice(item!.quote!.start, item!.quote!.end)).toBe(item!.quote!.text);
+    }
+  );
+
+  it.each([['$4,000'], ['Rs 20,000'], ['20000 INR'], ['10-15k']])(
+    'confirms exact budget amount %s with the original quote',
+    (amount) => {
+      const request = `Approved budget: ${amount}`;
+      const item = analyzeRequest(request).confirmed.find((entry) => entry.category === 'budget');
+      expect(item?.quote?.text.toLowerCase()).toContain(amount.toLowerCase());
+      expect(request.slice(item!.quote!.start, item!.quote!.end)).toBe(item!.quote!.text);
+    }
+  );
+
+  it.each([['around 5k'], ['about $4,000'], ['approx 20,000 INR'], ['under 5k'], ['up to 5k']])(
+    'marks qualified budget %s unclear',
+    (amount) => {
+      const request = `Budget ${amount}`;
+      const brief = analyzeRequest(request);
+      expect(brief.confirmed.some((item) => item.category === 'budget')).toBe(false);
+      const item = brief.unclear.find((entry) => entry.category === 'budget');
+      expect(item?.quote?.text.toLowerCase()).toContain(amount.toLowerCase());
+      expect(item?.question).toMatch(/exact budget/i);
+      expect(request.slice(item!.quote!.start, item!.quote!.end)).toBe(item!.quote!.text);
+    }
+  );
+
+  it('splits requested feature lists and understands Hinglish page counts', () => {
+    const request = 'Need login, payments and admin panel for 5 pages ka app.';
+    const brief = analyzeRequest(request);
+    const features = brief.confirmed.filter((item) => item.category === 'features');
+
+    expect(features.map((item) => item.quote?.text.toLowerCase())).toEqual(
+      expect.arrayContaining(['login', 'payments', 'admin panel'])
+    );
+    expect(brief.confirmed.some((item) => item.category === 'pages' && item.text.includes('5 pages'))).toBe(true);
+    const hindiCount = analyzeRequest('Do pages chahiye.');
+    expect(hindiCount.confirmed.some((item) => item.category === 'pages' && item.text.includes('2 pages'))).toBe(true);
+    for (const item of brief.confirmed) {
+      expect(request.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
   });
 
   it.each([

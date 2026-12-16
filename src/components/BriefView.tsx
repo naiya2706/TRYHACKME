@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { CATEGORY_MAP } from '../engine/categories';
 import type { BriefRecord, SectionKey } from '../hooks/useBriefStore';
+import type { ConflictStatus } from '../engine/types';
 import { CopyMenu } from './CopyMenu';
 import { EditableItem, type MoveOption } from './EditableItem';
 import { QuoteHighlighter } from './QuoteHighlighter';
@@ -28,6 +29,10 @@ type BriefViewProps = {
   onUpdateTitle: (title: string) => void;
   onUpdateNotes: (notes: string) => void;
   onMergeReply: (reply: string) => void;
+  onResolveConflict: (
+    id: string,
+    resolution: Exclude<ConflictStatus, 'conflicting'>
+  ) => void;
   onEditConfirmed: (id: string, text: string) => void;
   onEditUnclear: (id: string, text: string) => void;
   onEditMissing: (id: string, text: string) => void;
@@ -77,6 +82,7 @@ export function BriefView({
   onUpdateTitle,
   onUpdateNotes,
   onMergeReply,
+  onResolveConflict,
   onEditConfirmed,
   onEditUnclear,
   onEditMissing,
@@ -203,6 +209,15 @@ export function BriefView({
   const latestReplyChange = [...(brief.changeLog ?? [])]
     .reverse()
     .find((entry) => entry.action === 'reply merged');
+  const answeredQuestionCount = brief.questions.filter(
+    (question) => question.status === 'answered'
+  ).length;
+  const conflictingQuestionCount = brief.questions.filter(
+    (question) => question.status === 'conflicting'
+  ).length;
+  const openQuestionCount = brief.questions.filter(
+    (question) => question.status === 'open'
+  ).length;
 
   const handleAddItem = (section: SectionKey, text: string) => {
     if (section === 'confirmed' && !brief.original.includes(text)) {
@@ -467,6 +482,32 @@ export function BriefView({
       </Section>
 
       <Section
+        id="section-out-of-scope"
+        title="Out of scope (client said no)"
+        count={brief.outOfScope.length}
+        accent="rose"
+        icon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
+        isEmpty={brief.outOfScope.length === 0}
+        emptyText="No explicitly excluded scope was detected."
+      >
+        <ul className="space-y-2 list-none p-0 m-0">
+          {brief.outOfScope.map((item) => (
+            <li
+              key={item.id}
+              className="rounded-xl border p-3 text-sm"
+              style={{
+                background: 'var(--rose-bg)',
+                borderColor: 'var(--rose-border)',
+                color: 'var(--rose-fg)',
+              }}
+            >
+              <span className="font-medium">“{item.quote.text}”</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
         id="section-deliverables"
         title="Deliverables checklist"
         count={brief.deliverables.length}
@@ -539,6 +580,9 @@ export function BriefView({
         isEmpty={brief.questions.length === 0}
         emptyText="No open questions — ready to estimate!"
       >
+        <p className="mb-3 text-xs font-medium text-[var(--text-secondary)]" aria-live="polite">
+          Answered {answeredQuestionCount} · Open {openQuestionCount} · Conflicting {conflictingQuestionCount}
+        </p>
         <ol className="space-y-2 list-none p-0 m-0">
           {brief.questions.map((question, questionIndex) => {
             const badge = PRIORITY_BADGES[question.priority] ?? PRIORITY_BADGES.clarify;
@@ -603,6 +647,32 @@ export function BriefView({
                       <span className="app-ui text-[var(--text-muted)]">
                         {CATEGORY_MAP[question.category]?.label ?? question.category}
                       </span>
+                      <span
+                        className="app-ui rounded-full px-2 py-0.5 font-semibold"
+                        style={{
+                          background:
+                            question.status === 'answered'
+                              ? 'var(--green-bg)'
+                              : question.status === 'conflicting'
+                                ? 'var(--rose-bg)'
+                                : 'var(--bg-subtle)',
+                          color:
+                            question.status === 'answered'
+                              ? 'var(--green-fg)'
+                              : question.status === 'conflicting'
+                                ? 'var(--rose-fg)'
+                                : 'var(--text-muted)',
+                        }}
+                      >
+                        {question.status === 'answered'
+                          ? 'Answered'
+                          : question.status === 'conflicting'
+                            ? 'Conflicting'
+                            : 'Open'}
+                      </span>
+                      <code className="app-ui text-[10px] text-[var(--text-muted)]">
+                        {question.id}
+                      </code>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -632,12 +702,88 @@ export function BriefView({
                       </button>
                     </div>
                   </div>
+                  {question.answerQuote && (
+                    <p className="pt-1 text-xs text-[var(--text-secondary)]">
+                      Client reply: “{question.answerQuote.text}”
+                    </p>
+                  )}
                 </EditableItem>
               </li>
             );
           })}
         </ol>
       </Section>
+
+      {brief.conflicts.some(
+        (conflict) =>
+          conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
+      ) && (
+        <section
+          aria-labelledby="conflicts-heading"
+          className="glass-card p-4 sm:p-5 space-y-3"
+          style={{ borderColor: 'var(--rose-border)' }}
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" style={{ color: 'var(--rose-fg)' }} aria-hidden="true" />
+            <h3 id="conflicts-heading" className="font-semibold text-[var(--text-primary)]">
+              Conflicting client details
+            </h3>
+          </div>
+          {brief.conflicts
+            .filter(
+              (conflict) =>
+                conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
+            )
+            .map((conflict) => (
+              <div key={conflict.id} className="rounded-xl border p-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    {CATEGORY_MAP[conflict.category]?.label ?? conflict.category}
+                  </p>
+                  {conflict.status === 'to-be-confirmed' && (
+                    <span className="text-xs font-semibold text-[var(--rose-fg)]">
+                      To be confirmed
+                    </span>
+                  )}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <blockquote className="rounded-lg p-3 text-sm text-[var(--text-primary)]" style={{ background: 'var(--bg-subtle)' }}>
+                    <span className="block text-xs font-semibold text-[var(--text-muted)]">Previously stated</span>
+                    “{conflict.oldQuote.text}”
+                  </blockquote>
+                  <blockquote className="rounded-lg p-3 text-sm text-[var(--text-primary)]" style={{ background: 'var(--bg-subtle)' }}>
+                    <span className="block text-xs font-semibold text-[var(--text-muted)]">New reply</span>
+                    “{conflict.newQuote.text}”
+                  </blockquote>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onResolveConflict(conflict.id, 'keep-old')}
+                    className="rounded-full border px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+                  >
+                    Keep old
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onResolveConflict(conflict.id, 'use-new')}
+                    className="btn-accent rounded-full px-3 py-2 text-sm font-semibold"
+                  >
+                    Use new
+                  </button>
+                  <button
+                    type="button"
+                    disabled={conflict.status === 'to-be-confirmed'}
+                    onClick={() => onResolveConflict(conflict.id, 'to-be-confirmed')}
+                    className="rounded-full border px-3 py-2 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    Mark To be confirmed
+                  </button>
+                </div>
+              </div>
+            ))}
+        </section>
+      )}
 
       <Section
         id="section-notes"
@@ -686,6 +832,9 @@ export function BriefView({
               color: 'var(--text-primary)',
             }}
           />
+            <p className="text-xs text-[var(--text-muted)]">
+              To answer a specific question, use its ID as <code>question-id: answer</code>. Other replies are matched to clearly stated fields.
+            </p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"

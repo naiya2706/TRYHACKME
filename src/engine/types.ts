@@ -29,6 +29,26 @@ export type Item = {
   fromClientReply?: boolean;
 };
 
+export type OutOfScopeItem = {
+  id: string;
+  text: string;
+  quote: Span;
+  category: Category;
+};
+
+export type ConflictField = 'deadline' | 'budget' | 'pages' | 'devices' | 'platform';
+export type ConflictStatus = 'conflicting' | 'keep-old' | 'use-new' | 'to-be-confirmed';
+
+export type BriefConflict = {
+  id: string;
+  category: ConflictField;
+  oldQuote: Span;
+  newQuote: Span;
+  oldValue: string;
+  newValue: string;
+  status: ConflictStatus;
+};
+
 export type UnclearItem = Item & {
   term: string;
   why: string;
@@ -42,7 +62,8 @@ export type ChangeLogAction =
   | 'item edited'
   | 'item moved'
   | 'item deleted'
-  | 'question reordered';
+  | 'question reordered'
+  | 'conflict resolved';
 
 export type ChangeLogEntry = {
   id: string;
@@ -73,6 +94,8 @@ export type QuestionItem = {
   text: string;
   category: Category;
   priority: MissingPriority | 'clarify';
+  status: 'open' | 'answered' | 'conflicting';
+  answerQuote?: Span;
 };
 
 export type Brief = {
@@ -82,6 +105,8 @@ export type Brief = {
   missing: MissingItem[];
   deliverables: DeliverableItem[];
   questions: QuestionItem[];
+  outOfScope: OutOfScopeItem[];
+  conflicts: BriefConflict[];
   completeness: number;
   createdAt: string;
 };

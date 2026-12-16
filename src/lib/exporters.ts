@@ -72,6 +72,17 @@ export function toMarkdown(brief: ExportableBrief): string {
   }
   lines.push('');
 
+  lines.push(`## Out of Scope (Client Said No) (${brief.outOfScope.length})`);
+  lines.push('');
+  if (brief.outOfScope.length === 0) {
+    lines.push('- _No exclusions explicitly stated._');
+  } else {
+    for (const item of brief.outOfScope) {
+      lines.push(`- ${item.text} — _"${item.quote.text}"_`);
+    }
+  }
+  lines.push('');
+
   lines.push(`## Missing Decisions (${brief.missing.length})`);
   lines.push('');
   if (brief.missing.length === 0) {
@@ -99,12 +110,31 @@ export function toMarkdown(brief: ExportableBrief): string {
 
   lines.push(`## Questions for the Client (${brief.questions.length})`);
   lines.push('');
+  lines.push(
+    `**Answered:** ${brief.questions.filter((question) => question.status === 'answered').length} · **Open:** ${brief.questions.filter((question) => question.status === 'open').length} · **Conflicting:** ${brief.questions.filter((question) => question.status === 'conflicting').length}`
+  );
+  lines.push('');
   if (brief.questions.length === 0) {
     lines.push('1. _No open questions._');
   } else {
     brief.questions.forEach((question, questionIndex) => {
-      lines.push(`${questionIndex + 1}. ${question.text}`);
+      const answer = question.answerQuote ? ` — Answer: "${question.answerQuote.text}"` : '';
+      lines.push(`${questionIndex + 1}. [${question.status}] ${question.text}${answer}`);
     });
+  }
+
+  lines.push('');
+  lines.push('## Conflicts');
+  lines.push('');
+  const conflicts = brief.conflicts ?? [];
+  if (conflicts.length === 0) {
+    lines.push('- No conflicting values detected.');
+  } else {
+    for (const conflict of conflicts) {
+      lines.push(
+        `- **${conflict.category}** (${conflict.status}): previously "${conflict.oldQuote.text}"; reply "${conflict.newQuote.text}".`
+      );
+    }
   }
 
   if (brief.notes?.trim()) {
@@ -182,6 +212,14 @@ export function toPlainText(brief: ExportableBrief): string {
   }
   lines.push('');
 
+  lines.push(`OUT OF SCOPE (${brief.outOfScope.length})`);
+  if (brief.outOfScope.length === 0) {
+    lines.push('- None explicitly stated');
+  } else {
+    brief.outOfScope.forEach((item) => lines.push(`- ${item.text} ("${item.quote.text}")`));
+  }
+  lines.push('');
+
   lines.push(`DELIVERABLES CHECKLIST (${brief.deliverables.length})`);
   brief.deliverables.forEach((d: DeliverableItem) => {
     const check = d.done ? '[x]' : '[ ]';
@@ -192,8 +230,19 @@ export function toPlainText(brief: ExportableBrief): string {
 
   lines.push(`QUESTIONS FOR THE CLIENT (${brief.questions.length})`);
   brief.questions.forEach((question: QuestionItem, questionIndex: number) => {
-    lines.push(`${questionIndex + 1}. ${question.text}`);
+    lines.push(`${questionIndex + 1}. [${question.status}] ${question.text}`);
   });
+  lines.push('');
+  lines.push('CONFLICTS');
+  if (!brief.conflicts?.length) {
+    lines.push('- None');
+  } else {
+    brief.conflicts.forEach((conflict) =>
+      lines.push(
+        `- ${conflict.category} (${conflict.status}): "${conflict.oldQuote.text}" / "${conflict.newQuote.text}"`
+      )
+    );
+  }
 
   if (brief.notes?.trim()) {
     lines.push('');
@@ -205,16 +254,31 @@ export function toPlainText(brief: ExportableBrief): string {
 }
 
 export function toQuestionsOnly(brief: ExportableBrief): string {
-  if (brief.questions.length === 0) {
+  const questions = brief.questions.filter((question) => question.status !== 'answered');
+  const conflicts = (brief.conflicts ?? []).filter(
+    (conflict) => conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
+  );
+  if (questions.length === 0 && conflicts.length === 0) {
     return 'No open questions for the client.';
   }
-  return brief.questions
-    .map((question, questionIndex) => `${questionIndex + 1}. ${question.text}`)
-    .join('\n');
+  const lines = questions
+    .map((question, questionIndex) => `${questionIndex + 1}. ${question.text}`);
+  if (conflicts.length) {
+    lines.push(
+      '',
+      'Values to confirm:',
+      ...conflicts.map(
+        (conflict) =>
+          `- ${conflict.category}: previously "${conflict.oldQuote.text}" / reply "${conflict.newQuote.text}"`
+      )
+    );
+  }
+  return lines.join('\n');
 }
 
 export function toClientEmail(brief: ExportableBrief): string {
   const title = brief.title?.trim() || 'your project';
+  const questions = brief.questions.filter((question) => question.status !== 'answered');
   const lines: string[] = [];
 
   lines.push(`Subject: Quick clarifying questions for ${title}`);
@@ -226,11 +290,24 @@ export function toClientEmail(brief: ExportableBrief): string {
   );
   lines.push('');
 
-  if (brief.questions.length === 0) {
+  if (questions.length === 0) {
     lines.push('Everything looks very clear on our end—let me know if there is anything else to add before we kick off.');
   } else {
-    brief.questions.forEach((question, questionIndex) => {
+    questions.forEach((question, questionIndex) => {
       lines.push(`${questionIndex + 1}. ${question.text}`);
+    });
+  }
+
+  const conflicts = (brief.conflicts ?? []).filter(
+    (conflict) => conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
+  );
+  if (conflicts.length) {
+    lines.push('');
+    lines.push('A few values need confirmation because the messages differ:');
+    conflicts.forEach((conflict) => {
+      lines.push(
+        `- ${conflict.category}: earlier “${conflict.oldQuote.text}”; latest “${conflict.newQuote.text}”`
+      );
     });
   }
 

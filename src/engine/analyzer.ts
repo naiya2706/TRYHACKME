@@ -13,6 +13,7 @@ import type {
   DeliverableItem,
   Item,
   MissingItem,
+  OutOfScopeItem,
   Span,
   UnclearItem,
 } from './types';
@@ -57,6 +58,57 @@ function makeFreshRegex(pattern: RegExp): RegExp {
   return new RegExp(pattern.source, flags);
 }
 
+const OUT_OF_SCOPE_TARGETS =
+  '(?:contact\\s+forms?|payment\\s+(?:gateways?|processing)|log[- ]?in|log[- ]?out|sign[- ]?up|authentication|auth|user\\s+accounts?|payments?|checkout|shopping\\s+carts?|search(?:\\s+(?:bar|functionality))?|blogs?|dashboards?|admin\\s+panels?|notifications?|push\\s+notifications?|booking\\s+(?:systems?|forms?)|newsletters?|galleries|CMS|home\\s+pages?|about\\s+pages?|pricing\\s+pages?|FAQ\\s+pages?|\\d+\\s+pages?)';
+const OUT_OF_SCOPE_TARGET_LIST =
+  `${OUT_OF_SCOPE_TARGETS}(?:\\s*(?:,|and|or|&)\\s+(?:(?:a|an|the|any)\\s+)?${OUT_OF_SCOPE_TARGETS})*`;
+
+const OUT_OF_SCOPE_PATTERNS: Array<{ pattern: RegExp; category: Category }> = [
+  {
+    pattern: new RegExp(
+      `\\b(?:(?:we|i|they|the client)\\s+)?(?:do\\s+not|don't|dont)\\s+(?:need|want|require)\\s+(?:(?:a|an|the|any)\\s+)?${OUT_OF_SCOPE_TARGET_LIST}\\b`,
+      'gi'
+    ),
+    category: 'features',
+  },
+  {
+    pattern: new RegExp(
+      `\\b(?:no|without|except)\\s+(?:(?:a|an|the|any)\\s+)?${OUT_OF_SCOPE_TARGET_LIST}\\b`,
+      'gi'
+    ),
+    category: 'features',
+  },
+  {
+    pattern: new RegExp(
+      `\\b${OUT_OF_SCOPE_TARGET_LIST}\\s+(?:is|are)\\s+not\\s+(?:required|needed|wanted)\\b`,
+      'gi'
+    ),
+    category: 'features',
+  },
+];
+
+function findOutOfScope(original: string): OutOfScopeItem[] {
+  const found: OutOfScopeItem[] = [];
+  for (const [patternIndex, entry] of OUT_OF_SCOPE_PATTERNS.entries()) {
+    const regex = makeFreshRegex(entry.pattern);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(original)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      if (found.some((item) => item.quote.start < end && start < item.quote.end)) continue;
+      found.push({
+        id: `out-${patternIndex}-${start}`,
+        text: match[0],
+        quote: { start, end, text: original.slice(start, end) },
+        category: /\b(?:pages?|screens?|home|about|pricing|FAQ)\b/i.test(match[0])
+          ? 'pages'
+          : entry.category,
+      });
+    }
+  }
+  return found.sort((a, b) => a.quote.start - b.quote.start);
+}
+
 export function analyzeRequest(rawInput: string): Brief {
   const original = rawInput ?? '';
   const createdAt = new Date().toISOString();
@@ -69,6 +121,8 @@ export function analyzeRequest(rawInput: string): Brief {
       missing: [],
       deliverables: [],
       questions: [],
+      outOfScope: [],
+      conflicts: [],
       completeness: 0,
       createdAt,
     };
@@ -85,6 +139,20 @@ export function analyzeRequest(rawInput: string): Brief {
   };
 
   const candidates: CandidateConfirmed[] = [];
+  const outOfScope = findOutOfScope(original);
+  const approximateBudgetSpans: Span[] = [];
+  const approximateBudget = UNCLEAR_LEXICON.find((entry) => entry.key === 'approximate-budget');
+  if (approximateBudget) {
+    const regex = makeFreshRegex(approximateBudget.pattern);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(original)) !== null) {
+      approximateBudgetSpans.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        text: match[0],
+      });
+    }
+  }
 
   for (const rule of CONFIRMED_RULES as ConfirmedRule[]) {
     const regex = makeFreshRegex(rule.pattern);
@@ -100,6 +168,14 @@ export function analyzeRequest(rawInput: string): Brief {
       const exactText = original.slice(start, end);
 
       if (!exactText) continue;
+      const candidateSpan = { start, end, text: exactText };
+      if (outOfScope.some((item) => spansOverlap(item.quote, candidateSpan))) continue;
+      if (
+        rule.category === 'budget' &&
+        approximateBudgetSpans.some((span) => spansOverlap(span, candidateSpan))
+      ) {
+        continue;
+      }
 
       candidates.push({
         category: rule.category,
@@ -126,8 +202,10 @@ export function analyzeRequest(rawInput: string): Brief {
   const seenConfirmedNormalized = new Set<string>();
 
   for (const candidate of candidates) {
-    const overlapsExisting = acceptedCandidates.some((existing) =>
-      spansOverlap(existing.quote, candidate.quote)
+    const overlapsExisting = acceptedCandidates.some(
+      (existing) =>
+        existing.category === candidate.category &&
+        spansOverlap(existing.quote, candidate.quote)
     );
     if (overlapsExisting) continue;
 
@@ -272,6 +350,8 @@ export function analyzeRequest(rawInput: string): Brief {
     missing,
     deliverables,
     questions,
+    outOfScope,
+    conflicts: [],
     completeness,
     createdAt,
   };

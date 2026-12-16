@@ -11,8 +11,9 @@ Paste a request. A deterministic, browser-only rules engine sorts the text into 
 - **Confirmed requirements** are detected only when the original request explicitly contains a matching phrase. Every generated confirmed item carries an exact quote and character offsets back to the source.
 - **Unclear wording** calls out subjective or open-ended terms such as “modern” and “quickly,” with an explanation and a question to ask.
 - **Missing decisions** highlights important scope details not stated in the request, such as pages, features, content ownership, a deadline, acceptance criteria, budget, and platform.
+- **Out of scope** captures exact phrases where the client rejects a feature or page, keeping those items out of the deliverables checklist.
 
-The brief also includes a deliverables checklist, prioritized client questions, and a completeness score. The score reflects how many weighted decision areas have explicit coverage, with a penalty for unclear wording; it is a scoping aid, not a measure of project quality.
+The brief also includes a deliverables checklist, prioritized client questions with Open, Answered, or Conflicting status, and a completeness score. The score reflects how many weighted decision areas have explicit coverage, with penalties for unclear wording and unresolved conflicts; it is a scoping aid, not a measure of project quality.
 
 BriefReady never infers requirements: each automatically confirmed item must be backed by an exact source quote. Review and edit the draft with your client before treating it as agreed scope.
 
@@ -20,10 +21,18 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 
 - Original request shown verbatim with inline confirmed and unclear highlights
 - English and Hinglish vague-term detection with English explanations and questions
+- Relative deadlines are marked unclear until the client provides a calendar date
+- Firm budget amounts are separated from approximate budgets and caps
+- Common feature lists are split into individually quoted requirements
+- Explicit exclusions appear in an out-of-scope list and never become confirmed deliverables
 - Editable title, notes, items, deliverables, and client questions
 - Merge one or more client replies into the original brief, with quote-backed updates
+- Map replies to question IDs or clearly stated categories; repeated identical replies are ignored
+- Detect changed deadlines, budgets, page counts, and platform/device choices without silently replacing the old value
+- Resolve conflicts by keeping the old value, using the new value, or leaving it to be confirmed
 - Client-reply source badges and completeness changes after a merge
-- Collapsible change log, included in Markdown and JSON exports
+- Answered/open/conflicting question counts and a collapsible change log
+- Out-of-scope items, question statuses, conflict quotes, and resolution history in exports
 - Undo after deleting an item; move items between review sections
 - Reorder questions with drag-and-drop or move-up/down controls
 - Live analysis mode
@@ -75,7 +84,7 @@ The visual theme pairs warm cream and yellow with soft blue. Small background bu
 
 The app follows a client-only flow: **analyzer → store → UI → exporters**. The rule-based analyzer produces quote-backed findings; the reducer store manages edits, merged client replies, history, and the change log; React components display and edit the brief; exporters format the current record as Markdown, plain text, email, or JSON.
 
-When a client reply is merged, its text is appended to the source with a labeled separator and analyzed together with the original. Quote offsets remain indexes into that combined source, and confirmed items originating in a reply are labeled in the brief.
+When a client reply is merged, its text is appended to the source with a labeled separator and analyzed together with the original. Quote offsets remain indexes into that combined source, and confirmed items originating in a reply are labeled in the brief. Replies can also use `question-id: answer` lines; otherwise clearly detected fields map to questions by category. If a changed deadline, budget, page count, or platform/device value conflicts with an earlier quote, both quotes remain visible until the user resolves the conflict.
 
 ## Tools, libraries and AI disclosure
 
@@ -108,7 +117,10 @@ npm run typecheck
 npm run build
 npm run preview
 npm test
+npm run eval
 ```
+
+`npm run eval` runs the 100-request labeled corpus, checks exact quote integrity, and reports category-level and overall precision/recall alongside a simple keyword-only baseline.
 
 ## Project structure
 
@@ -117,7 +129,7 @@ npm test
 ├── public/                 Static assets
 ├── src/
 │   ├── components/         Brief editor, panels, menus, and UI controls
-│   ├── engine/             Deterministic analyzer, categories, rules, and tests
+│   ├── engine/             Deterministic analyzer, categories, rules, tests, and labeled corpus
 │   ├── hooks/              Reducer store and storage helpers
 │   ├── lib/                Clipboard handling and export formats
 │   ├── App.tsx              Application layout and feature orchestration
@@ -136,6 +148,7 @@ npm test
 - **Language coverage:** English is the primary language. Common Hinglish vague phrases are detected, with explanations and questions in English; other Hinglish phrasing and other languages may not be recognized consistently.
 - **Browser-only storage:** briefs are saved in localStorage on the current browser and device. They are not synced, backed up, or shared automatically.
 - **Reply interpretation:** a client reply is analyzed by the same deterministic rules. It updates matching categories, but the client must still review every resulting item and quote.
+- **Conflict matching:** conflict checks are limited to detected deadline, budget, page-count, platform, and device values. They are deterministic rules, not a substitute for reviewing the quoted client statements.
 - **Draft, not contract:** clients should confirm every requirement, estimate, and decision before work begins.
 
 ## Screenshots

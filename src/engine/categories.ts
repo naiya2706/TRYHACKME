@@ -162,9 +162,13 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
   {
     category: 'pages',
     priority: 9,
-    pattern: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s*-?\s*(pages?|screens?|views?)\b/gi,
-    format: (m) => `Scope includes ${m[1]} ${m[2].toLowerCase().replace(/s$/, '')}${m[1] === '1' || m[1].toLowerCase() === 'one' ? '' : 's'}`,
-    deliverable: (m) => `${m[1]} designed & built ${m[2].toLowerCase()}`,
+    pattern: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|ek|do|teen|char|paanch|chhe|cheh|saat|aath|nau|das)\s*-?\s*(?:(?:product|service|total)\s+)?(pages?|screens?|views?)\b/gi,
+    format: (m) => {
+      const count = normalizeCount(m[1]);
+      const unit = m[2].toLowerCase().replace(/s$/, '');
+      return `Scope includes ${count} ${unit}${count === '1' ? '' : 's'}`;
+    },
+    deliverable: (m) => `${normalizeCount(m[1])} designed & built ${m[2].toLowerCase()}`,
   },
   {
     category: 'pages',
@@ -195,7 +199,7 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     category: 'features',
     priority: 8,
     pattern:
-      /\b(contact\s+form|lead\s+(?:capture\s+)?form|signup\s+form|booking\s+(?:system|calendar|form|flow)|appointment\s+(?:booking|scheduling)|user\s+(?:login|auth(?:entication)?|accounts?|profiles?)|sign[- ]?up\s+(?:and|\/)\s+log[- ]?in|Stripe\s+payments?|PayPal|payment\s+(?:processing|gateway|integration)|payments?|checkout(?:\s+flow)?|shopping\s+cart|product\s+(?:catalog|filtering|search)|search\s+(?:bar|functionality|filter)|CMS|content\s+management(?:\s+system)?|newsletter(?:\s+(?:signup|integration))?|live\s+chat|chat\s+widget|photo\s+gallery|image\s+gallery|gallery|multilingual|multi-language|dark\s+mode|Google\s+Maps|analytics|admin\s+panel|push\s+notifications|file\s+upload|PDF\s+export|blog\s+(?:section|functionality)|with\s+a\s+blog)\b/gi,
+      /\b(contact\s+form|lead\s+(?:capture\s+)?form|signup\s+form|booking\s+(?:system|calendar|form|flow)|appointment\s+(?:booking|scheduling)|user\s+(?:login|auth(?:entication)?|accounts?|profiles?)|login|log[- ]?in|sign[- ]?up|authentication|auth|account creation|sign[- ]?up\s+(?:and|\/)\s+log[- ]?in|Stripe\s+payments?|PayPal|payment\s+(?:processing|gateway|integration)|payments?|payment gateway|checkout(?:\s+flow)?|shopping\s+cart|product\s+(?:catalog|filtering|search)|search(?:\s+(?:bar|functionality|filter))?|CMS|content\s+management(?:\s+system)?|newsletter(?:\s+(?:signup|integration))?|live\s+chat|chat\s+widget|photo\s+gallery|image\s+gallery|gallery|multilingual|multi-language|multiple languages|dark\s+mode|Google\s+Maps|analytics|admin\s+panel|admin dashboard|dashboard|push\s+notifications|notifications|file\s+upload|PDF\s+export|blog(?:\s+(?:section|functionality))?|with\s+a\s+blog)\b/gi,
     format: (m) => {
       const clean = m[1].replace(/^with\s+a\s+/i, '');
       return `Include ${clean.toLowerCase()}`;
@@ -239,7 +243,7 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     category: 'design',
     priority: 7,
     pattern:
-      /\b(brand\s+(?:colors?|palette|guidelines?)|style\s+guide|Figma\s+(?:file|design|mockups?|link)|wireframes?|hex\s+codes?(?:\s+#[0-9a-fA-F]{3,6})?|#[0-9a-fA-F]{6})\b/gi,
+      /\b(logo|brand\s+(?:colors?|palette|guidelines?)|style\s+guide|Figma\s+(?:file|design|mockups?|link)|wireframes?|hex\s+codes?(?:\s+#[0-9a-fA-F]{3,6})?|#[0-9a-fA-F]{6})\b/gi,
     format: (m) => `Design / branding reference: ${m[1]}`,
     deliverable: () => 'Brand-aligned UI implementation',
   },
@@ -265,27 +269,18 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     deliverable: (m) => `Delivery for ${m[1]}`,
   },
   {
-    category: 'deadline',
-    priority: 8,
-    pattern:
-      /\b((?:by|before|within|in)\s+(?:next\s+)?(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|(?:\d+|one|two|three|four|five|six)\s+(?:business\s+)?(?:days?|weeks?|months?)|a\s+(?:week|month)))\b/gi,
-    format: (m) => `Timeline: ${m[1]}`,
-    deliverable: (m) => `Delivery ${m[1].toLowerCase()}`,
-  },
-
-  {
     category: 'budget',
     priority: 10,
     pattern:
-      /(?:budget(?:\s+(?:is|of|around|approx(?:imately)?|capped\s+at|up\s+to))?\s*[:\-]?\s*)([$€£₹¥]\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?(?:\s*(?:-|–|to)\s*[$€£₹¥]?\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?)?|\d[\d,]*(?:\.\d{1,2})?\s?(?:USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|rupees?))/gi,
+      /\bbudget(?:\s+(?:is|of))?\s*[:\-]?\s*(?:[$€£₹¥]\s?)?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?(?:\s*(?:-|–|to)\s*(?:[$€£₹¥]\s?)?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?|\s*(?:USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|rupees?))\b/gi,
     format: (m) => `Budget: ${m[0].trim()}`,
   },
   {
     category: 'budget',
     priority: 8,
     pattern:
-      /([$€£₹¥]\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?(?:\s*(?:-|–|to)\s*[$€£₹¥]?\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?)?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|rupees?)\b)/gi,
-    format: (m) => `Budget stated: ${m[1].trim()}`,
+      /(?:[$€£₹¥]\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?(?:\s*(?:-|–|to)\s*(?:[$€£₹¥]\s?)?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?)?|\b(?:Rs\.?|INR)\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?|\b\d[\d,]*(?:\.\d{1,2})?(?:\s?[kKmM])?\s*(?:USD|EUR|GBP|INR|AUD|CAD|dollars?|euros?|rupees?)\b|\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s?[kKmM]\b)/gi,
+    format: (m) => `Budget stated: ${m[0].trim()}`,
   },
 
   {
@@ -332,7 +327,7 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     category: 'audience',
     priority: 7,
     pattern:
-      /\b((?:built\s+for|aimed\s+at|targeted\s+at|targeting|for)\s+(?:B2B(?:\s+\w+){0,2}|B2C(?:\s+\w+){0,2}|small\s+businesses|startups|SaaS\s+founders|local\s+customers|patients|clinics|restaurants|freelancers|enterprise\s+teams|developers|designers|students|shoppers|clients|agencies))\b/gi,
+      /\b((?:built\s+for|aimed\s+at|targeted\s+at|targeting|for)\s+(?:B2B(?:\s+\w+){0,2}|B2C(?:\s+\w+){0,2}|small\s+businesses|startups|SaaS\s+founders|local\s+customers|patients|clinics|restaurants|freelancers|freelance\s+designers|enterprise\s+teams|developers|designers|students|shoppers|clients|agencies))\b/gi,
     format: (m) => `Target audience: ${m[1]}`,
   },
 
@@ -340,7 +335,7 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
     category: 'definition_of_done',
     priority: 9,
     pattern:
-      /\b(\d+\s+rounds?\s+of\s+revisions?|revisions?\s+included|live\s+on\s+(?:our|the|my)\s+domain|deployed\s+to\s+production|source\s+code\s+(?:handover|delivery|ownership)|handover\s+(?:and\s+)?training|staging\s+approval|user\s+acceptance\s+testing|UAT|Lighthouse\s+score\s+(?:of\s+)?\d+\+?)\b/gi,
+      /\b((?:\d+|one|two|three|four|five)\s+rounds?\s+of\s+revisions?|revisions?\s+included|live\s+on\s+(?:our|the|my)\s+domain|deployed\s+to\s+production|deployment\s+to\s+production|source\s+code\s+(?:handover|delivery|ownership)|handover\s+(?:and\s+)?training|staging\s+approval|user\s+acceptance\s+testing|UAT|Lighthouse\s+score\s+(?:of\s+)?\d+\+?)\b/gi,
     format: (m) => `Definition of done: ${m[1]}`,
     deliverable: (m) => `Completion criteria: ${m[1].toLowerCase()}`,
   },
@@ -358,4 +353,32 @@ export const CONFIRMED_RULES: ConfirmedRule[] = [
 function capitalizeFirst(value: string): string {
   if (!value) return value;
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function normalizeCount(value: string): string {
+  const counts: Record<string, string> = {
+    one: '1',
+    ek: '1',
+    two: '2',
+    do: '2',
+    three: '3',
+    teen: '3',
+    four: '4',
+    char: '4',
+    five: '5',
+    paanch: '5',
+    six: '6',
+    chhe: '6',
+    cheh: '6',
+    seven: '7',
+    saat: '7',
+    eight: '8',
+    aath: '8',
+    nine: '9',
+    nau: '9',
+    ten: '10',
+    das: '10',
+    twelve: '12',
+  };
+  return counts[value.toLowerCase()] ?? value;
 }
