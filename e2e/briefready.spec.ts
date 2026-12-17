@@ -120,6 +120,41 @@ test('exports a backup and imports it to restore the brief', async ({ page }, te
   await expect(page.getByRole('heading', { name: 'Build a bakery website.' })).toBeVisible();
 });
 
+test('Brief Saathi uses only chat data and displays the mocked server answer', async ({ page }) => {
+  let submittedPayload: Record<string, unknown> | undefined;
+  await page.route('**/api/saathi', async (route) => {
+    submittedPayload = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ answer: 'Confirmed items are backed by exact quotes.' }),
+    });
+  });
+
+  await page.getByRole('textbox', { name: 'Client project request' }).fill(
+    'Private client request: build a website for Acme.'
+  );
+  await page.getByRole('button', { name: 'Generate brief' }).click();
+  await page.getByRole('button', { name: 'Brief Saathi' }).click();
+  await expect(page.getByRole('dialog', { name: 'Brief Saathi chat helper' })).toBeVisible();
+  await expect(page.getByText('Your brief and request text are never sent.')).toBeVisible();
+  await page.getByRole('button', { name: 'What does Confirmed mean?' }).click();
+
+  await expect(page.getByText('Confirmed items are backed by exact quotes.')).toBeVisible();
+  expect(Object.keys(submittedPayload ?? {}).sort()).toEqual(['history', 'message']);
+  expect(JSON.stringify(submittedPayload)).not.toContain('Private client request');
+});
+
+test('Brief Saathi falls back to the local FAQ when its endpoint is unavailable', async ({ page }) => {
+  await page.route('**/api/saathi', (route) => route.abort());
+  await page.getByRole('button', { name: 'Brief Saathi' }).click();
+  await page.getByRole('textbox', { name: 'Ask Brief Saathi a question' }).fill('What is BriefReady?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+
+  await expect(page.getByText('Offline helper', { exact: true })).toBeVisible();
+  await expect(page.getByText(/browser-based tool that turns a client request/)).toBeVisible();
+});
+
 test('recovers corrupted storage and handles edge-case input, repeated actions, and refresh', async ({
   page,
 }) => {

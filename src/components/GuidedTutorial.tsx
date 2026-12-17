@@ -50,8 +50,8 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: 'Your workspace controls',
-    description: 'Open history, switch themes, replay this tutorial, or try Help. Help is a placeholder for now.',
-    targets: ['[data-tour="header-tools"]'],
+    description: 'Open history, switch themes, replay this tutorial, or ask Brief Saathi about using the app.',
+    targets: ['[data-tour="header-tools"]', '[data-tour="saathi"]'],
   },
 ];
 

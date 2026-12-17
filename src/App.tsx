@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, FileText, History, HelpCircle, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefView } from './components/BriefView';
+import { BriefSaathi } from './components/BriefSaathi';
 import { BubbleCursor } from './components/BubbleCursor';
 import { GuidedTutorial } from './components/GuidedTutorial';
 import { HistoryDrawer } from './components/HistoryDrawer';
@@ -326,6 +327,8 @@ export function App() {
         onUndo={() => dispatch({ type: 'RESTORE_UNDO' })}
         onDismissUndo={() => dispatch({ type: 'CLEAR_UNDO' })}
       />
+
+      <BriefSaathi />
 
       {state.activeBrief && (
         <button

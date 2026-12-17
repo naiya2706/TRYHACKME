@@ -47,10 +47,11 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Full-viewport palette-based backgrounds, softly animated bubbles, and a bubble cursor
 - Once-per-session welcome screen and first-visit guided tour with replay controls
 - English, Hinglish, and email-style sample requests for trying the analyzer
+- Optional Brief Saathi chat helper for product help; the request and brief are never attached
 - Responsive phone, tablet, and desktop layouts
 - Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
 - Text copied from the app cannot be pasted back into the request field; external clipboard text remains available
-- All analysis and saved brief data stay in the browser; no account, backend, or AI service
+- Analysis and saved brief data stay in the browser; no account is required. Only Brief Saathi chat uses a server endpoint, and it never receives request or brief data.
 
 ## Worked example
 
@@ -94,7 +95,7 @@ When a client reply is merged, its text is appended to the source with a labeled
 
 ## Tools, libraries and AI disclosure
 
-BriefReady uses React, TypeScript, Vite, Tailwind CSS, Lucide icons, and Vitest. The app does not use AI at runtime, call an AI API, or send request text to a server. AI coding assistants were used only to help draft and review code; the team reviewed and tested the project.
+BriefReady uses React, TypeScript, Vite, Tailwind CSS, Lucide icons, and Vitest. Brief analysis is deterministic and does not use AI at runtime or send request text to a server. Brief Saathi is the only AI-powered runtime feature; it sends only the chat message and recent helper-chat turns to the server function. AI coding assistants were used only to help draft and review code; the team reviewed and tested the project.
 
 ## Team contributions
 
@@ -115,6 +116,14 @@ BriefReady uses React, TypeScript, Vite, Tailwind CSS, Lucide icons, and Vitest.
 npm install
 npm run dev
 ```
+
+### Brief Saathi (optional)
+
+Brief Saathi is a separate chat-only helper. Brief analysis remains deterministic and rule-based; the helper receives only the chat message and recent chat turns, never the request, brief, or analysis state. If the server endpoint is unavailable or unconfigured, it uses the local FAQ matcher.
+
+Set `GEMINI_API_KEY` in the Vercel dashboard under **Settings > Environment Variables**. For local serverless development with `vercel dev`, create `.env.local` using `.env.example` as a template. Never use a `VITE_` prefix or place the real key in client code. `GEMINI_MODEL` is optional and defaults to `gemini-2.5-flash`.
+
+The `/api/saathi` Node server function uses a 300-character message limit, a ten-second upstream timeout, a best-effort per-IP rate limit, and at most six prior chat turns. It sends the product FAQ as the model's system instruction and uses no Gemini SDK.
 
 ### Build, preview, and test
 
