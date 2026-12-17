@@ -1,13 +1,16 @@
-import { ArrowDown, ArrowUp, FileText, History } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileText, History, HelpCircle, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefView } from './components/BriefView';
 import { BubbleCursor } from './components/BubbleCursor';
+import { GuidedTutorial } from './components/GuidedTutorial';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { InputPanel } from './components/InputPanel';
 import { ThemeToggle } from './components/ThemeToggle';
 import { Toast } from './components/Toast';
 import { useBriefStore } from './hooks/useBriefStore';
 import { markInternalCopy } from './lib/clipboard';
+import { DEFAULT_REQUEST_SAMPLE } from './lib/samples';
+import { hasCompletedTutorial, markTutorialComplete } from './lib/onboarding';
 
 export function App() {
   const { state, dispatch, generate, openHistoryItem } = useBriefStore();
@@ -16,13 +19,35 @@ export function App() {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const briefWorkspaceRef = useRef<HTMLDivElement | null>(null);
   const skipNextLiveRef = useRef(false);
+  const tutorialStartedRef = useRef(false);
   const [briefVisible, setBriefVisible] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [tutorialKey, setTutorialKey] = useState(0);
 
   useEffect(() => {
     if (state.storageRecovered) {
       setToastMessage('Corrupted saved data was reset safely. Your app is ready to use.');
     }
   }, [state.storageRecovered]);
+
+  useEffect(() => {
+    if (tutorialStartedRef.current) return;
+    tutorialStartedRef.current = true;
+    if (hasCompletedTutorial()) return;
+    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE);
+    setTutorialOpen(true);
+  }, [generate, state.activeBrief]);
+
+  const finishTutorial = useCallback(() => {
+    markTutorialComplete();
+    setTutorialOpen(false);
+  }, []);
+
+  const replayTutorial = useCallback(() => {
+    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE);
+    setTutorialKey((current) => current + 1);
+    setTutorialOpen(true);
+  }, [generate, state.activeBrief]);
 
   useEffect(() => {
     const target = briefWorkspaceRef.current;
@@ -72,6 +97,12 @@ export function App() {
     generate(state.inputText);
     scrollToBrief();
   }, [state.inputText, generate, scrollToBrief]);
+
+  const handleTryExample = useCallback((text: string) => {
+    if (state.liveMode) skipNextLiveRef.current = true;
+    generate(text);
+    scrollToBrief();
+  }, [generate, scrollToBrief, state.liveMode]);
 
   const handleClearInput = useCallback(() => {
     skipNextLiveRef.current = true;
@@ -137,7 +168,7 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div data-tour="header-tools" className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
@@ -162,6 +193,30 @@ export function App() {
             </button>
 
             <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={replayTutorial}
+              aria-label="Replay tutorial"
+              title="Replay tutorial"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              style={{ borderColor: 'var(--border-glass)', background: 'var(--bg-subtle)' }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Replay tutorial</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setToastMessage('Help and support will be available in a future update.')}
+              aria-label="Help"
+              title="Help"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              style={{ borderColor: 'var(--border-glass)', background: 'var(--bg-subtle)' }}
+            >
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
           </div>
         </div>
       </header>
@@ -178,6 +233,7 @@ export function App() {
               dispatch({ type: 'SET_LIVE_MODE', enabled })
             }
             onClear={handleClearInput}
+            onTryExample={handleTryExample}
             onBlockInternalPaste={() =>
               setToastMessage('Text copied from this app can’t be pasted back here.')
             }
@@ -285,6 +341,8 @@ export function App() {
           )}
         </button>
       )}
+
+      {tutorialOpen && <GuidedTutorial key={tutorialKey} onFinish={finishTutorial} />}
     </div>
   );
 }

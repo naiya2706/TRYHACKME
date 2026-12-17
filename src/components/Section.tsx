@@ -15,6 +15,8 @@ type SectionProps = {
   emptyText?: string;
   children: ReactNode;
   isEmpty?: boolean;
+  tourId?: string;
+  tourTarget?: 'header' | 'section';
 };
 
 const ACCENT_STYLES: Record<
@@ -55,6 +57,8 @@ export function Section({
   emptyText,
   children,
   isEmpty = false,
+  tourId,
+  tourTarget = 'header',
 }: SectionProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [adding, setAdding] = useState(false);
@@ -75,11 +79,15 @@ export function Section({
   return (
     <section
       id={id}
+      data-tour={tourTarget === 'section' ? tourId : undefined}
       aria-labelledby={`${id}-heading`}
       className="brief-section glass-card scroll-reveal overflow-hidden"
       style={{ borderColor: styles.border }}
     >
-      <div className="app-ui flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+      <div
+        data-tour={tourTarget === 'header' ? tourId : undefined}
+        className="app-ui flex items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
+      >
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}

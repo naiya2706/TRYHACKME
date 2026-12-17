@@ -7,6 +7,10 @@ test.beforeEach(async ({ page, baseURL }) => {
   externalRequests = [];
   pageErrors = [];
   const allowedOrigin = new URL(baseURL!).origin;
+  await page.addInitScript(() => {
+    sessionStorage.setItem('briefready:landing-seen', 'true');
+    localStorage.setItem('briefready:tutorial-done', 'true');
+  });
   page.on('request', (request) => {
     if (new URL(request.url()).origin !== allowedOrigin) {
       externalRequests.push(request.url());

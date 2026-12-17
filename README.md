@@ -45,6 +45,8 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 - Download Markdown and JSON
 - Light and dark themes
 - Full-viewport palette-based backgrounds, softly animated bubbles, and a bubble cursor
+- Once-per-session welcome screen and first-visit guided tour with replay controls
+- English, Hinglish, and email-style sample requests for trying the analyzer
 - Responsive phone, tablet, and desktop layouts
 - Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
 - Text copied from the app cannot be pasted back into the request field; external clipboard text remains available

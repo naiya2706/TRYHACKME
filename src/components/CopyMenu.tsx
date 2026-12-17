@@ -162,6 +162,7 @@ export function CopyMenu({ brief, onCopied, onRestore }: CopyMenuProps) {
             await handleCopy(url, 'Copied client answer link ✓');
           }
         }}
+        data-tour="share-questions"
         className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
       >
         <Link className="w-3.5 h-3.5 text-[var(--accent-fg)]" aria-hidden="true" />
@@ -313,6 +314,7 @@ export function CopyMenu({ brief, onCopied, onRestore }: CopyMenuProps) {
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label="More copy and export options"
+          data-tour="copy-menu"
           className="btn-accent inline-flex items-center justify-center rounded-r-full pl-2 pr-3 py-2 border-l border-white/25 cursor-pointer"
         >
           <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />

@@ -243,7 +243,9 @@ export function BriefView({
         style={{ borderColor: 'var(--border-glass)' }}
       >
         <div className="flex items-start gap-4 min-w-0">
-          <ScoreRing score={brief.completeness} />
+          <div data-tour="score">
+            <ScoreRing score={brief.completeness} />
+          </div>
 
           <div className="min-w-0 flex-1 space-y-1">
             {editingTitle ? (
@@ -297,6 +299,8 @@ export function BriefView({
       <Section
         id="section-original"
         title="Original request"
+        tourId="original"
+        tourTarget="section"
         accent="indigo"
         icon={<MessageSquareQuote className="w-4 h-4" aria-hidden="true" />}
       >
@@ -314,6 +318,7 @@ export function BriefView({
       <Section
         id="section-confirmed"
         title="Confirmed requirements"
+        tourId="confirmed"
         count={brief.confirmed.length}
         accent="green"
         icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
@@ -378,6 +383,7 @@ export function BriefView({
       <Section
         id="section-unclear"
         title="Unclear wording"
+        tourId="unclear"
         count={brief.unclear.length}
         accent="amber"
         icon={<AlertTriangle className="w-4 h-4" aria-hidden="true" />}
@@ -435,6 +441,7 @@ export function BriefView({
       <Section
         id="section-missing"
         title="Missing decisions"
+        tourId="missing"
         count={brief.missing.length}
         accent="rose"
         icon={<AlertCircle className="w-4 h-4" aria-hidden="true" />}
@@ -574,6 +581,7 @@ export function BriefView({
       <Section
         id="section-questions"
         title="Questions for the client"
+        tourId="questions"
         count={brief.questions.length}
         accent="indigo"
         icon={<HelpCircle className="w-4 h-4" aria-hidden="true" />}
@@ -823,6 +831,7 @@ export function BriefView({
           </label>
           <textarea
             id="client-reply"
+            data-tour="reply"
             value={replyDraft}
             onChange={(event) => setReplyDraft(event.target.value)}
             placeholder="Paste the client’s clarification or reply here..."
@@ -840,6 +849,7 @@ export function BriefView({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
+              data-tour="merge-reply"
               disabled={!replyDraft.trim()}
               onClick={() => {
                 onMergeReply(replyDraft);

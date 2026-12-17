@@ -1,6 +1,7 @@
 import { ArrowRight, Eraser, Zap } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
 import { isInternalClipboardPaste } from '../lib/clipboard';
+import { DEFAULT_REQUEST_SAMPLE, REQUEST_SAMPLES } from '../lib/samples';
 
 type InputPanelProps = {
   value: string;
@@ -10,6 +11,7 @@ type InputPanelProps = {
   onGenerate: () => void;
   onToggleLiveMode: (enabled: boolean) => void;
   onClear: () => void;
+  onTryExample: (text: string) => void;
   onBlockInternalPaste: () => void;
 };
 
@@ -21,6 +23,7 @@ export function InputPanel({
   onGenerate,
   onToggleLiveMode,
   onClear,
+  onTryExample,
   onBlockInternalPaste,
 }: InputPanelProps) {
   const supportsFieldSizing = useRef<boolean | null>(null);
@@ -76,6 +79,7 @@ export function InputPanel({
         <textarea
           ref={textareaRef}
           id="request-input"
+          data-tour="input"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onPaste={(event) => {
@@ -103,47 +107,79 @@ export function InputPanel({
         </div>
       </div>
 
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t"
-        style={{ borderColor: 'var(--border-glass)' }}
-      >
-        <label className="app-ui inline-flex items-center gap-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={liveMode}
-            onChange={(e) => onToggleLiveMode(e.target.checked)}
-            className="sr-only peer"
-          />
-          <span
-            aria-hidden="true"
-            className="w-9 h-5 rounded-full relative transition-colors border peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent-start)]"
-            style={{
-              background: liveMode ? 'var(--accent-start)' : 'var(--bg-subtle)',
-              borderColor: liveMode ? 'var(--accent-start)' : 'var(--border-glass)',
-            }}
+      <div data-tour="generate-actions" className="space-y-4">
+        {!value.trim() && (
+          <p className="text-sm text-[var(--text-secondary)]" role="note">
+            Start with a client request, or try a sample.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => onTryExample(DEFAULT_REQUEST_SAMPLE)}
+            className="btn-accent inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold cursor-pointer"
           >
-            <span
-              className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform"
-              style={{
-                transform: liveMode ? 'translateX(16px)' : 'translateX(0)',
-              }}
-            />
-          </span>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
-            <Zap className="w-3.5 h-3.5" style={{ color: liveMode ? 'var(--accent-fg)' : 'var(--text-muted)' }} aria-hidden="true" />
-            Live mode
-          </span>
-        </label>
+            Try an example
+          </button>
+          <div className="flex flex-wrap gap-2" aria-label="Example requests">
+            {REQUEST_SAMPLES.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => onChange(sample.text)}
+                className="rounded-full border px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                style={{ borderColor: 'var(--border-glass)' }}
+                aria-label={`Use ${sample.label} sample`}
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <button
-          type="button"
-          onClick={onGenerate}
-          disabled={!value.trim()}
-          className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer"
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t"
+          style={{ borderColor: 'var(--border-glass)' }}
         >
-          <span>Generate brief</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
+          <label className="app-ui inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={liveMode}
+              onChange={(e) => onToggleLiveMode(e.target.checked)}
+              className="sr-only peer"
+            />
+            <span
+              aria-hidden="true"
+              className="w-9 h-5 rounded-full relative transition-colors border peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent-start)]"
+              style={{
+                background: liveMode ? 'var(--accent-start)' : 'var(--bg-subtle)',
+                borderColor: liveMode ? 'var(--accent-start)' : 'var(--border-glass)',
+              }}
+            >
+              <span
+                className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-transform"
+                style={{
+                  transform: liveMode ? 'translateX(16px)' : 'translateX(0)',
+                }}
+              />
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
+              <Zap className="w-3.5 h-3.5" style={{ color: liveMode ? 'var(--accent-fg)' : 'var(--text-muted)' }} aria-hidden="true" />
+              Live mode
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={onGenerate}
+            disabled={!value.trim()}
+            data-tour="generate"
+            className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer"
+          >
+            <span>Generate brief</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </section>
   );
