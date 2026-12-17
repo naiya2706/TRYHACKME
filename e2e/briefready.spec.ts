@@ -39,6 +39,25 @@ test('generates a quote-grounded brief', async ({ page }) => {
   await expect(page.locator('blockquote').first()).toContainText('5 pages');
 });
 
+test('keeps question metadata readable on a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 335, height: 812 });
+  await page.getByRole('textbox', { name: 'Client project request' }).fill('Build a clinic website.');
+  await page.getByRole('button', { name: 'Generate brief' }).click();
+
+  const metadata = page.locator('.question-metadata').first();
+  await expect(metadata).toBeVisible();
+  const measurements = await metadata.evaluate((element) => {
+    const priority = element.querySelector<HTMLElement>('.question-priority-badge');
+    return {
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      priorityHeight: priority?.getBoundingClientRect().height ?? 0,
+    };
+  });
+  expect(measurements.scrollWidth).toBeLessThanOrEqual(measurements.clientWidth + 1);
+  expect(measurements.priorityHeight).toBeLessThan(32);
+});
+
 test('merges a conflicting answer and resolves it explicitly', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Client project request' }).fill(
     'Build a website and launch by March 20, 2027.'
@@ -184,6 +203,7 @@ test('recovers corrupted storage and handles edge-case input, repeated actions, 
   await expect(page.getByText(/50,000 chars/)).toBeVisible();
   await generate.click();
   await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
+  await expect(page.locator('blockquote').first()).toContainText('x'.repeat(100));
   await page.reload();
   await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
   await expect(page.locator('blockquote').first()).toContainText('x'.repeat(100));

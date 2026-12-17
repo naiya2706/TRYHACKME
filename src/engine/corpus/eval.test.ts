@@ -114,7 +114,7 @@ function summarize(useBaseline: boolean) {
 
 describe('labeled request corpus', () => {
   it('keeps exact quote integrity and measured category accuracy floors', () => {
-    expect(corpus).toHaveLength(100);
+    expect(corpus).toHaveLength(110);
     const engine = summarize(false);
     const baseline = summarize(true);
     const mismatches = corpus.flatMap((request) => {

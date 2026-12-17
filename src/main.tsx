@@ -6,12 +6,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './components/LandingPage';
 import './index.css';
 import { markLandingSeen, shouldShowLanding } from './lib/onboarding';
-import { readRawStorage } from './hooks/useLocalStorage';
 
-const savedTheme = readRawStorage('briefready:theme', 'light');
-if (savedTheme === 'light' || savedTheme === 'dark') {
-  document.documentElement.dataset.theme = savedTheme;
-}
+document.documentElement.dataset.theme = 'dark';
 
 function Root() {
   const [hash, setHash] = useState(window.location.hash);

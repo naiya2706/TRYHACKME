@@ -27,6 +27,7 @@ export type BriefRecord = Brief & {
   updatedAt: string;
   replySpans: Span[];
   changeLog: ChangeLogEntry[];
+  transient?: boolean;
 };
 
 export type SectionKey = 'confirmed' | 'unclear' | 'missing' | 'deliverables' | 'questions';
@@ -233,9 +234,13 @@ function upsertHistory(history: BriefRecord[], record: BriefRecord): BriefRecord
   return [record, ...filtered].slice(0, MAX_HISTORY);
 }
 
+function saveHistory(history: BriefRecord[], record: BriefRecord): BriefRecord[] {
+  return record.transient ? history : upsertHistory(history, record);
+}
+
 export type Action =
   | { type: 'SET_INPUT'; text: string }
-  | { type: 'GENERATE'; text: string; title?: string; reuseActiveId?: boolean }
+  | { type: 'GENERATE'; text: string; title?: string; reuseActiveId?: boolean; transient?: boolean }
   | { type: 'MERGE_CLIENT_REPLY'; reply: string }
   | { type: 'RESOLVE_CONFLICT'; id: string; resolution: Exclude<ConflictStatus, 'conflicting'> }
   | { type: 'SET_LIVE_MODE'; enabled: boolean }
@@ -294,7 +299,7 @@ function commitActive(
   return {
     ...state,
     activeBrief: stamped,
-    history: upsertHistory(state.history, stamped),
+    history: saveHistory(state.history, stamped),
   };
 }
 
@@ -653,13 +658,14 @@ export function reducer(state: StoreState, action: Action): StoreState {
         updatedAt: new Date().toISOString(),
         replySpans: shouldReuse ? state.activeBrief?.replySpans ?? [] : [],
         changeLog,
+        transient: action.transient || undefined,
       };
 
       return {
         ...state,
         inputText: action.text,
         activeBrief: record,
-        history: upsertHistory(state.history, record),
+        history: saveHistory(state.history, record),
         undoSnapshot: null,
       };
     }
@@ -672,7 +678,7 @@ export function reducer(state: StoreState, action: Action): StoreState {
         ...state,
         inputText: activeBrief.original,
         activeBrief,
-        history: upsertHistory(state.history, activeBrief),
+        history: saveHistory(state.history, activeBrief),
         undoSnapshot: null,
       };
     }
@@ -1129,7 +1135,7 @@ export function reducer(state: StoreState, action: Action): StoreState {
       return {
         ...state,
         activeBrief: restored,
-        history: upsertHistory(state.history, restored),
+        history: saveHistory(state.history, restored),
         undoSnapshot: null,
       };
     }
@@ -1176,7 +1182,7 @@ export function reducer(state: StoreState, action: Action): StoreState {
         ...state,
         inputText: imported.original,
         activeBrief: imported,
-        history: upsertHistory(state.history, imported),
+        history: saveHistory(state.history, imported),
         undoSnapshot: null,
       };
     }
@@ -1280,9 +1286,14 @@ export function useBriefStore() {
     writeStorage(LIVE_MODE_KEY, state.liveMode);
   }, [state.liveMode]);
 
-  const generate = useCallback((text: string, title?: string, reuseActiveId = false) => {
+  const generate = useCallback((
+    text: string,
+    title?: string,
+    reuseActiveId = false,
+    transient = false
+  ) => {
     runWithViewTransition(() => {
-      dispatch({ type: 'GENERATE', text, title, reuseActiveId });
+      dispatch({ type: 'GENERATE', text, title, reuseActiveId, transient });
     });
   }, []);
 

@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function freezeLandingProgress(page: Page) {
+  await page.addInitScript(() => {
+    const requestAnimationFrame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      requestAnimationFrame(() => callback(0));
+  });
+}
 
 test('a keyboard press skips the landing screen for the current session', async ({ page }) => {
   await page.goto('/');
@@ -10,15 +18,77 @@ test('a keyboard press skips the landing screen for the current session', async 
   expect(await page.evaluate(() => sessionStorage.getItem('briefready:landing-seen'))).toBe('true');
 });
 
+test('the landing keeps its loading progress and simplified mobile layout', async ({ page }) => {
+  await freezeLandingProgress(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Clarify before you build.' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Preparing your workspace' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Workspace loading progress' })).toBeVisible();
+  await expect(page.locator('.landing-steps')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toHaveCount(0);
+  await expect(page.locator('.landing-subtitle')).toHaveCount(0);
+  await expect.poll(() =>
+    page.locator('.landing-content').evaluate((element) =>
+      element.scrollWidth <= element.clientWidth
+    )
+  ).toBe(true);
+});
+
+test('the landing automatically opens the dark-themed app without a theme control', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('group', { name: 'Color theme' })).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('briefready:landing-seen'))).toBe('true');
+});
+
+test('the figure overlaps the app name without clipping progress on short screens', async ({ page }) => {
+  await freezeLandingProgress(page);
+  await page.setViewportSize({ width: 750, height: 583 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Clarify before you build.' })).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const screen = document.querySelector('.landing-screen');
+    const figure = document.querySelector('.landing-particle-layer')?.getBoundingClientRect();
+    const appName = document.querySelector('.landing-brand span')?.getBoundingClientRect();
+    const progress = document.querySelector('.landing-progress')?.getBoundingClientRect();
+    return {
+      particleHero: screen?.classList.contains('landing-screen--particle') ?? false,
+      figureBottom: figure?.bottom ?? 0,
+      appNameBottom: appName?.bottom ?? 0,
+      progressBottom: progress?.bottom ?? 0,
+      progressWidth: progress?.width ?? 0,
+      viewportHeight: window.innerHeight,
+      background: screen ? getComputedStyle(screen).backgroundColor : '',
+    };
+  });
+  expect(layout.progressBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  expect(layout.progressWidth).toBeLessThan(520);
+  if (layout.particleHero) {
+    expect(layout.figureBottom).toBeGreaterThanOrEqual(layout.appNameBottom);
+    expect(layout.background).toBe('rgb(0, 0, 0)');
+  }
+});
+
 test('skipping the tutorial with Escape stores the completion flag', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('briefready:landing-seen', 'true');
   });
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
+  await expect.poll(() =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('briefready:history') ?? 'null'))
+  ).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Brief history' })).not.toContainText('1');
   await page.keyboard.press('Escape');
 
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Client project request' })).toHaveValue('');
+  await expect(page.getByRole('region', { name: 'Original request' })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBe('true');
 });
 
@@ -54,8 +124,37 @@ test('the guided tour advances through all eight steps and can finish', async ({
     'Copy or export your brief',
     'Your workspace controls',
   ];
+  const targets = [
+    ['[data-tour="input"]'],
+    ['[data-tour="generate-actions"]'],
+    ['[data-tour="original"]'],
+    ['[data-tour="score"]', '[data-tour="confirmed"]', '[data-tour="unclear"]', '[data-tour="missing"]'],
+    ['[data-tour="reply"]', '[data-tour="merge-reply"]'],
+    ['[data-tour="questions"]', '[data-tour="share-questions"]'],
+    ['[data-tour="copy-menu"]'],
+    ['[data-tour="header-tools"]', '[data-tour="saathi"]'],
+  ];
   for (const [index, title] of steps.entries()) {
     await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+    await expect.poll(() => page.evaluate((selectors) => {
+      const tooltip = document.querySelector<HTMLElement>('.tour-tooltip')?.getBoundingClientRect();
+      if (!tooltip) return ['missing tooltip'];
+      return selectors.filter((selector) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return false;
+        const target = element.getBoundingClientRect();
+        return target.width > 0 && target.height > 0 &&
+          tooltip.left < target.right && tooltip.right > target.left &&
+          tooltip.top < target.bottom && tooltip.bottom > target.top;
+      });
+    }, targets[index])).toEqual([]);
+    await expect.poll(() => page.evaluate(() => {
+      const skip = document.querySelector<HTMLElement>('.tour-skip-fixed')?.getBoundingClientRect();
+      const launcher = document.querySelector<HTMLElement>('.saathi-launcher')?.getBoundingClientRect();
+      return Boolean(skip && launcher &&
+        skip.left < launcher.right && skip.right > launcher.left &&
+        skip.top < launcher.bottom && skip.bottom > launcher.top);
+    })).toBe(false);
     if (index === 5) {
       await expect(page.getByRole('menuitem', { name: 'Share questions' })).toBeVisible();
     }

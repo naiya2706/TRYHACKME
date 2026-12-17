@@ -50,7 +50,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: 'Your workspace controls',
-    description: 'Open history, switch themes, replay this tutorial, or ask Brief Saathi about using the app.',
+    description: 'Open history, replay this tutorial, or ask Brief Saathi about using the app.',
     targets: ['[data-tour="header-tools"]', '[data-tour="saathi"]'],
   },
 ];
@@ -132,29 +132,26 @@ export function GuidedTutorial({ onFinish }: GuidedTutorialProps) {
       const tooltipWidth = isMobile ? Math.min(window.innerWidth - 32, 440) : 400;
       const center = target.x + target.width / 2;
       const left = Math.max(16, Math.min(window.innerWidth - tooltipWidth - 16, center - tooltipWidth / 2));
-      if (isMobile) {
-        setArrowDirection('down');
-        setTooltipStyle({
-          left: 16,
-          width: 'calc(100vw - 32px)',
-          bottom: 'calc(5rem + env(safe-area-inset-bottom))',
-          top: 'auto',
-          '--tour-arrow-left': `${Math.max(18, Math.min(tooltipWidth - 38, center - left - 12))}px`,
-        } as CSSProperties);
-        return;
-      }
-
-      const belowTop = target.y + target.height + 18;
-      const aboveTop = target.y - tooltipHeight - 18;
-      const placeBelow = belowTop + tooltipHeight <= window.innerHeight - 24 || aboveTop < 16;
+      const gap = 18;
+      const aboveSpace = Math.max(0, target.y - gap - 16);
+      const belowSpace = Math.max(
+        0,
+        window.innerHeight - target.y - target.height - gap - 16
+      );
+      const placeBelow =
+        belowSpace >= tooltipHeight || (aboveSpace < tooltipHeight && belowSpace >= aboveSpace);
+      const availableSpace = placeBelow ? belowSpace : aboveSpace;
+      const visibleTooltipHeight = Math.min(tooltipHeight, availableSpace);
       const top = placeBelow
-        ? Math.min(belowTop, window.innerHeight - tooltipHeight - 16)
-        : Math.max(16, aboveTop);
+        ? target.y + target.height + gap
+        : target.y - visibleTooltipHeight - gap;
       setArrowDirection(placeBelow ? 'up' : 'down');
       setTooltipStyle({
-        left,
+        left: isMobile ? 16 : left,
         top,
-        width: tooltipWidth,
+        width: isMobile ? 'calc(100vw - 32px)' : tooltipWidth,
+        maxHeight: `${availableSpace}px`,
+        overflowY: 'auto',
         '--tour-arrow-left': `${Math.max(18, Math.min(tooltipWidth - 38, center - left - 12))}px`,
       } as CSSProperties);
     };

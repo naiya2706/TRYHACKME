@@ -643,9 +643,9 @@ export function BriefView({
                   }
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <div className="flex items-center gap-2 text-[11px]">
+                    <div className="question-metadata flex min-w-0 basis-full flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:basis-auto">
                       <span
-                        className="app-ui rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
+                        className="question-priority-badge app-ui shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold border uppercase tracking-wide text-[10px]"
                         style={{
                           background: badge.bg,
                           borderColor: badge.border,
@@ -658,7 +658,7 @@ export function BriefView({
                         {CATEGORY_MAP[question.category]?.label ?? question.category}
                       </span>
                       <span
-                        className="app-ui rounded-full px-2 py-0.5 font-semibold"
+                        className="app-ui shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-semibold"
                         style={{
                           background:
                             question.status === 'answered'
@@ -680,12 +680,12 @@ export function BriefView({
                             ? 'Conflicting'
                             : 'Open'}
                       </span>
-                      <code className="app-ui text-[10px] text-[var(--text-muted)]">
+                      <code className="app-ui max-w-full break-all text-[10px] text-[var(--text-muted)]">
                         {question.id}
                       </code>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         disabled={questionIndex === 0}

@@ -6,7 +6,6 @@ import { BubbleCursor } from './components/BubbleCursor';
 import { GuidedTutorial } from './components/GuidedTutorial';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { InputPanel } from './components/InputPanel';
-import { ThemeToggle } from './components/ThemeToggle';
 import { Toast } from './components/Toast';
 import { useBriefStore } from './hooks/useBriefStore';
 import { markInternalCopy } from './lib/clipboard';
@@ -34,18 +33,26 @@ export function App() {
   useEffect(() => {
     if (tutorialStartedRef.current) return;
     tutorialStartedRef.current = true;
-    if (hasCompletedTutorial()) return;
-    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE);
+    if (hasCompletedTutorial()) {
+      if (state.activeBrief?.transient) {
+        dispatch({ type: 'NEW_DRAFT' });
+      }
+      return;
+    }
+    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE, undefined, false, true);
     setTutorialOpen(true);
-  }, [generate, state.activeBrief]);
+  }, [dispatch, generate, state.activeBrief]);
 
   const finishTutorial = useCallback(() => {
     markTutorialComplete();
     setTutorialOpen(false);
-  }, []);
+    if (state.activeBrief?.transient) {
+      dispatch({ type: 'NEW_DRAFT' });
+    }
+  }, [dispatch, state.activeBrief?.transient]);
 
   const replayTutorial = useCallback(() => {
-    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE);
+    if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE, undefined, false, true);
     setTutorialKey((current) => current + 1);
     setTutorialOpen(true);
   }, [generate, state.activeBrief]);
@@ -192,8 +199,6 @@ export function App() {
                 </span>
               )}
             </button>
-
-            <ThemeToggle />
 
             <button
               type="button"

@@ -5,10 +5,10 @@ import type { Category } from './types';
 const variedRequests = [
   { input: 'Build a website', quote: 'website', category: 'project_type' },
   { input: 'Create a web app', quote: 'web app', category: 'project_type' },
-  { input: 'Need a landing page', quote: 'landing page', category: 'project_type' },
+  { input: 'Need a landing page', quote: 'landing page', category: 'pages' },
   { input: 'We need an online store', quote: 'online store', category: 'project_type' },
   { input: 'Make an iOS app', quote: 'iOS app', category: 'project_type' },
-  { input: 'Create an admin dashboard', quote: 'admin dashboard', category: 'project_type' },
+  { input: 'Create an admin dashboard', quote: 'admin dashboard', category: 'features' },
   { input: 'Build 5 pages', quote: '5 pages', category: 'pages' },
   { input: 'Need a Home page, About page, and Contact page', quote: 'Home page', category: 'pages' },
   { input: 'Include a pricing page', quote: 'pricing page', category: 'pages' },
@@ -133,6 +133,27 @@ describe('analyzeRequest', () => {
     );
   });
 
+  it.each([
+    'Website nahi chahiye.',
+    'Mujhe website nahin chahiye.',
+    'App nahi chahie.',
+    'Login mat banao.',
+    'Admin panel mat banao.',
+    'Payment gateway ki zaroorat nahi.',
+    'Search ki zaroorat nahi hai.',
+    'Website bina login ke banao.',
+    'Store bina checkout ke chahiye.',
+    'Contact form nahi chahiye, please.',
+  ])('keeps the complete Hinglish rejection "%s" out of confirmed scope', (request) => {
+    const brief = analyzeRequest(request);
+    expect(brief.outOfScope).toHaveLength(1);
+    expect(brief.outOfScope[0].quote.text).toBe(request);
+    expect(brief.confirmed).toEqual([]);
+    expect(request.slice(brief.outOfScope[0].quote.start, brief.outOfScope[0].quote.end)).toBe(
+      brief.outOfScope[0].quote.text
+    );
+  });
+
   it.each(['next week', 'end of month', 'in 2 weeks', 'tomorrow', 'by Friday', 'kal tak', 'agle hafte'])(
     'keeps relative date "%s" unclear instead of confirming a calendar date',
     (relativeDate) => {
@@ -155,6 +176,18 @@ describe('analyzeRequest', () => {
       expect(request.slice(item!.quote!.start, item!.quote!.end)).toBe(item!.quote!.text);
     }
   );
+
+  it('excludes trailing punctuation from budget quote spans', () => {
+    const request = 'Approved budget: $4,000.';
+    const item = analyzeRequest(request).confirmed.find((entry) => entry.category === 'budget');
+    expect(item?.quote?.text).toBe('$4,000');
+    expect(request.slice(item!.quote!.start, item!.quote!.end)).toBe(item!.quote!.text);
+  });
+
+  it('does not duplicate a project type already represented by Include wording', () => {
+    const brief = analyzeRequest('Include blog and build a blog.');
+    expect(brief.confirmed.filter((item) => item.category === 'project_type')).toEqual([]);
+  });
 
   it.each([['around 5k'], ['about $4,000'], ['approx 20,000 INR'], ['under 5k'], ['up to 5k']])(
     'marks qualified budget %s unclear',

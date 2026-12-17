@@ -30,6 +30,25 @@ function createBriefRecord(original: string): BriefRecord {
 }
 
 describe('brief reducer', () => {
+  it('keeps tutorial example briefs out of persisted history', () => {
+    const state: StoreState = {
+      inputText: '',
+      activeBrief: null,
+      history: [],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+
+    const generated = reducer(state, {
+      type: 'GENERATE',
+      text: 'Build a modern website quickly',
+      transient: true,
+    });
+
+    expect(generated.activeBrief?.transient).toBe(true);
+    expect(generated.history).toEqual([]);
+  });
+
   it('keeps longer request titles readable without cutting ordinary first lines short', () => {
     const request = 'i want you to build my resume for job seeking and internship my ctc is 2 lakh/anum';
     expect(deriveTitle(request)).toBe(request);

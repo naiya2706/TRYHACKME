@@ -87,6 +87,9 @@ const OUT_OF_SCOPE_PATTERNS: Array<{ pattern: RegExp; category: Category }> = [
   },
 ];
 
+const HINGLISH_NEGATION_PATTERN =
+  /\b(?:nahi\s+chahiye|nahin\s+chahiye|nahi\s+chahie|mat\s+banao|zaroorat\s+nahi|bina\s+.{1,60}?\s+ke)\b/i;
+
 function findOutOfScope(original: string): OutOfScopeItem[] {
   const found: OutOfScopeItem[] = [];
   for (const [patternIndex, entry] of OUT_OF_SCOPE_PATTERNS.entries()) {
@@ -105,6 +108,20 @@ function findOutOfScope(original: string): OutOfScopeItem[] {
           : entry.category,
       });
     }
+  }
+  for (const sentence of splitSentencesWithOffsets(original)) {
+    if (!HINGLISH_NEGATION_PATTERN.test(sentence.text)) continue;
+    if (found.some((item) => spansOverlap(item.quote, sentence))) continue;
+    found.push({
+      id: `out-hinglish-${sentence.start}`,
+      text: sentence.text,
+      quote: {
+        start: sentence.start,
+        end: sentence.end,
+        text: original.slice(sentence.start, sentence.end),
+      },
+      category: 'features',
+    });
   }
   return found.sort((a, b) => a.quote.start - b.quote.start);
 }
@@ -164,7 +181,10 @@ export function analyzeRequest(rawInput: string): Brief {
       }
 
       const start = match.index;
-      const end = start + match[0].length;
+      let end = start + match[0].length;
+      if (rule.category === 'budget') {
+        while (end > start && /[.,;:!?)]/.test(original[end - 1])) end -= 1;
+      }
       const exactText = original.slice(start, end);
 
       if (!exactText) continue;
@@ -191,7 +211,21 @@ export function analyzeRequest(rawInput: string): Brief {
     }
   }
 
-  candidates.sort((a, b) => {
+  const projectTypeDuplicates = new Set(
+    candidates
+      .filter((candidate) => candidate.text.startsWith('Include '))
+      .map((candidate) => candidate.text.slice('Include '.length).trim().toLowerCase())
+  );
+  const uniqueCandidates = candidates.filter(
+    (candidate) =>
+      candidate.category !== 'project_type' ||
+      !candidate.text.startsWith('Project type: ') ||
+      !projectTypeDuplicates.has(
+        candidate.text.slice('Project type: '.length).trim().toLowerCase()
+      )
+  );
+
+  uniqueCandidates.sort((a, b) => {
     if (b.priority !== a.priority) return b.priority - a.priority;
     const lenDiff = b.quote.text.length - a.quote.text.length;
     if (lenDiff !== 0) return lenDiff;
@@ -201,7 +235,7 @@ export function analyzeRequest(rawInput: string): Brief {
   const acceptedCandidates: CandidateConfirmed[] = [];
   const seenConfirmedNormalized = new Set<string>();
 
-  for (const candidate of candidates) {
+  for (const candidate of uniqueCandidates) {
     const overlapsExisting = acceptedCandidates.some(
       (existing) =>
         existing.category === candidate.category &&

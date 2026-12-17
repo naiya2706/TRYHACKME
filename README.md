@@ -103,6 +103,8 @@ More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 2. **A client answer loop with portable briefs.** Generate a brief, open **Copy / Export → Share questions**, answer questions on the client page, copy the structured reply, and merge it into the original app. Try the PDF/DOCX exports or download and import a JSON backup as well.
 3. **Reliability and guided use.** On a first visit, follow or skip the landing screen and tutorial. Try empty, very long, emoji, or script-like input; refresh after generating a brief; or corrupt saved local data in DevTools to see the recovery notice. The app renders request text as text rather than executing it.
 
+There is no demo account because BriefReady has no login; open the app to use it directly.
+
 ## Team contributions
 
 - **Naiya Panchal:** Frontend and UI
@@ -151,13 +153,13 @@ npm run test:e2e
 npm run build
 ```
 
-`npm run eval` evaluates a curated corpus of 100 labeled requests against 12 categories. It checks quote integrity and reports precision/recall against a simple keyword-only baseline. The measured results for the current corpus are:
+`npm run eval` evaluates a team-written corpus of 110 labeled requests against 12 categories. It checks quote integrity and reports precision/recall against a simple keyword-only baseline. These results describe only this test corpus and are not a general accuracy claim:
 
 | Category | Rule engine P/R | Keyword baseline P/R |
 | --- | ---: | ---: |
-| Project type | 100% / 100% | 92.6% / 67.6% |
+| Project type | 100% / 100% | 76.7% / 76.7% |
 | Pages | 100% / 100% | 100% / 69.6% |
-| Features | 100% / 100% | 81.0% / 73.9% |
+| Features | 100% / 100% | 63.0% / 73.9% |
 | Content | 100% / 100% | 100% / 100% |
 | Design | 100% / 100% | 100% / 100% |
 | Deadline | 100% / 100% | 100% / 61.5% |
@@ -167,9 +169,9 @@ npm run build
 | Devices | 100% / 100% | 69.2% / 100% |
 | Definition of done | 100% / 100% | 66.7% / 66.7% |
 | Maintenance | 100% / 100% | 100% / 66.7% |
-| **Overall (micro)** | **100% / 100%** | **89.1% / 76.2%** |
+| **Overall (micro)** | **100% / 100%** | **81.9% / 78.5%** |
 
-These are results on the included labeled corpus, not a guarantee of accuracy on every client request. The current suite has 148 unit tests and 11 Playwright E2E tests. See [docs/TESTING.md](docs/TESTING.md) for what they cover.
+The current suite has 161 unit tests and 12 Playwright E2E tests. See [docs/TESTING.md](docs/TESTING.md) for what they cover.
 
 ## Project structure
 
@@ -202,16 +204,11 @@ These are results on the included labeled corpus, not a guarantee of accuracy on
 - **Conflict matching:** conflict checks are limited to detected deadline, budget, page-count, platform, and device values. They are deterministic rules, not a substitute for reviewing the quoted client statements.
 - **Draft, not contract:** clients should confirm every requirement, estimate, and decision before work begins.
 
-## Screenshots
-
-Add current screenshots to [`docs/screenshots/`](docs/screenshots/) to document the phone, tablet, and desktop layouts.
-
 ## Round 3 roadmap
 
 - Expand English and Hinglish rule coverage with quote-integrity tests
 - Improve review of successive client replies and their changes
 - Add batch export and user-controlled history backup
-- Add current screenshots for phone, tablet, and desktop layouts
 
 ## Project links
 

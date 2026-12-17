@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
+import { ParticleAgent, type ParticleAgentState } from './ui/particle-agent';
 
 type LandingPageProps = {
   onComplete: () => void;
 };
 
-const STEPS = [
-  '01 Paste the request',
-  '02 Review Confirmed / Unclear / Missing',
-  '03 Edit the brief',
-  '04 Send the questions',
-];
-
-const LOAD_DURATION = 2000;
+const LOAD_DURATION = 5000;
 const FADE_DURATION = 360;
+
+function canUseParticleHero(): boolean {
+  if (
+    typeof window === 'undefined' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return false;
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
 
 export function LandingPage({ onComplete }: LandingPageProps) {
   const [progress, setProgress] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [useParticleHero] = useState(canUseParticleHero);
   const startedAt = useRef<number | null>(null);
   const completed = useRef(false);
 
@@ -66,8 +77,18 @@ export function LandingPage({ onComplete }: LandingPageProps) {
     };
   }, [onComplete]);
 
+  const particleState: ParticleAgentState =
+    progress > 0 && progress < 100 && !isLeaving ? 'thinking' : 'idle';
+
   return (
-    <main className={`landing-screen${isLeaving ? ' landing-screen--leaving' : ''}`}>
+    <main
+      className={`landing-screen ${useParticleHero ? 'landing-screen--particle' : 'landing-screen--static'}${isLeaving ? ' landing-screen--leaving' : ''}`}
+    >
+      {useParticleHero && (
+        <div className="landing-particle-layer" aria-hidden="true">
+          <ParticleAgent state={particleState} followCursor={true} className="absolute inset-0 h-full w-full" />
+        </div>
+      )}
       <div className="landing-content">
         <div className="landing-brand" aria-label="BriefReady">
           <svg
@@ -90,15 +111,6 @@ export function LandingPage({ onComplete }: LandingPageProps) {
 
         <p className="landing-eyebrow">REQUEST CLARIFICATION TOOL</p>
         <h1>Clarify before you build.</h1>
-        <p className="landing-subtitle">
-          Turn vague client messages into clear, quote-backed project briefs.
-        </p>
-
-        <ol className="landing-steps" aria-label="How BriefReady works">
-          {STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
 
         <section className="landing-progress" aria-label="Preparing your workspace">
           <div className="landing-progress-heading">
@@ -117,15 +129,6 @@ export function LandingPage({ onComplete }: LandingPageProps) {
           </div>
           <p>Loading your brief workspace</p>
         </section>
-
-        <button type="button" className="landing-skip" onClick={() => {
-          if (completed.current) return;
-          completed.current = true;
-          setIsLeaving(true);
-          onComplete();
-        }}>
-          Skip
-        </button>
       </div>
     </main>
   );

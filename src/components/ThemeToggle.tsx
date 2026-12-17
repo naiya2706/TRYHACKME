@@ -14,7 +14,7 @@ function applyTheme(mode: ThemeMode) {
 
 export function ThemeToggle() {
   const [mode, setMode] = useState<ThemeMode>(() => {
-    const saved = readRawStorage(THEME_KEY, 'light');
+    const saved = readRawStorage(THEME_KEY, 'dark');
     return saved === 'dark' ? 'dark' : 'light';
   });
 
