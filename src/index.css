@@ -1104,6 +1104,7 @@ p {
 
 .landing-content {
   width: min(100%, 1080px);
+  margin-inline: auto;
   transform: translateY(clamp(1rem, 5vh, 3rem));
   text-align: center;
 }

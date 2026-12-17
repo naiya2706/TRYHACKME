@@ -33,6 +33,12 @@ test('the landing keeps its loading progress and simplified mobile layout', asyn
       element.scrollWidth <= element.clientWidth
     )
   ).toBe(true);
+  await expect.poll(() =>
+    page.locator('.landing-content').evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return Math.abs(bounds.left + bounds.width / 2 - window.innerWidth / 2);
+    })
+  ).toBeLessThan(1);
 });
 
 test('the landing automatically opens the dark-themed app without a theme control', async ({ page }) => {
@@ -54,10 +60,13 @@ test('the figure overlaps the app name without clipping progress on short screen
   const layout = await page.evaluate(() => {
     const screen = document.querySelector('.landing-screen');
     const figure = document.querySelector('.landing-particle-layer')?.getBoundingClientRect();
+    const content = document.querySelector('.landing-content')?.getBoundingClientRect();
     const appName = document.querySelector('.landing-brand span')?.getBoundingClientRect();
     const progress = document.querySelector('.landing-progress')?.getBoundingClientRect();
     return {
       particleHero: screen?.classList.contains('landing-screen--particle') ?? false,
+      contentCenter: content ? content.left + content.width / 2 : 0,
+      viewportCenter: window.innerWidth / 2,
       figureBottom: figure?.bottom ?? 0,
       appNameBottom: appName?.bottom ?? 0,
       progressBottom: progress?.bottom ?? 0,
@@ -68,6 +77,7 @@ test('the figure overlaps the app name without clipping progress on short screen
   });
   expect(layout.progressBottom).toBeLessThanOrEqual(layout.viewportHeight);
   expect(layout.progressWidth).toBeLessThan(520);
+  expect(Math.abs(layout.contentCenter - layout.viewportCenter)).toBeLessThan(1);
   if (layout.particleHero) {
     expect(layout.figureBottom).toBeGreaterThanOrEqual(layout.appNameBottom);
     expect(layout.background).toBe('rgb(0, 0, 0)');
