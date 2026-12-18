@@ -432,7 +432,7 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-*Team PseudoCoders · TryHackMe Hackathon *
+**Team PseudoCoders · TryHackMe Hackathon **
 
 *Developed by- Harsh Savalia · Khush Patel · Naiya Panchal*
 
