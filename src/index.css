@@ -332,6 +332,7 @@ p {
   top: var(--bubble-top);
   border: 1px solid light-dark(rgb(15 76 101 / 0.28), rgb(203 233 235 / 0.24));
   border-radius: 50%;
+  opacity: 0.85;
   background: radial-gradient(circle at 35% 30%, light-dark(rgb(245 231 75 / 0.26), rgb(201 190 96 / 0.17)), light-dark(rgb(131 181 197 / 0.19), rgb(94 157 178 / 0.15)) 65%, transparent);
   animation: bubble-drift var(--bubble-duration) ease-in-out infinite alternate;
   animation-delay: var(--bubble-delay);
