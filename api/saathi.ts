@@ -1,4 +1,4 @@
-import { buildBriefSaathiSystemInstruction } from '../src/assistant/knowledge';
+import { buildBriefSaathiSystemInstruction } from '../src/assistant/knowledge.js';
 
 declare const process: {
   env: Record<string, string | undefined>;

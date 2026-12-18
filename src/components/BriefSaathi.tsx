@@ -13,6 +13,15 @@ type ApiReply = {
   answer?: unknown;
 };
 
+class ChatApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly kind: 'http' | 'invalid-content'
+  ) {
+    super(`Brief Saathi API returned ${kind === 'http' ? `HTTP ${status}` : 'an invalid response'}.`);
+  }
+}
+
 const GREETING: ChatMessage = {
   id: 0,
   role: 'assistant',
@@ -27,6 +36,36 @@ const SUGGESTIONS = [
 ];
 
 const MAX_MESSAGE_LENGTH = 300;
+
+function getOfflineNotice(error: unknown): string {
+  if (error instanceof ChatApiError) {
+    if (error.kind === 'invalid-content') {
+      return 'The chat route did not return API data. For local Vite, run `npx vercel dev`; on Vercel, check the function deployment.';
+    }
+
+    if (error.status === 503) {
+      return 'Gemini is not configured for this deployment. Set GEMINI_API_KEY for its active Vercel environment and redeploy.';
+    }
+    if (error.status === 500) {
+      return 'The Vercel chat function failed (HTTP 500). Check its Function Logs; this is a server startup error, not a missing-key response.';
+    }
+    if (error.status === 502) {
+      return 'Gemini could not provide a reply (HTTP 502). Check the Vercel Function Logs and model/key access.';
+    }
+    if (error.status === 504) {
+      return 'Gemini took too long to respond (HTTP 504). Please try again.';
+    }
+    return `Live chat returned HTTP ${error.status}. Answering from the local help guide.`;
+  }
+
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return 'The live chat request timed out. Answering from the local help guide.';
+  }
+  if (error instanceof SyntaxError) {
+    return 'The live chat response was not valid JSON. Answering from the local help guide.';
+  }
+  return 'Could not reach the chat API. Local Vite does not run Vercel functions; use `npx vercel dev`. Answering from the local help guide.';
+}
 
 export function BriefSaathi() {
   const [open, setOpen] = useState(false);
@@ -100,7 +139,10 @@ export function BriefSaathi() {
         body: JSON.stringify({ message, history: chatHistory }),
         signal: abortController.signal,
       });
-      if (!response.ok) throw new Error('Brief Saathi endpoint is unavailable.');
+      if (!response.ok) throw new ChatApiError(response.status, 'http');
+      if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+        throw new ChatApiError(response.status, 'invalid-content');
+      }
       const result = await response.json() as ApiReply;
       const answer = result.answer;
       if (typeof answer !== 'string' || !answer.trim()) {
@@ -111,9 +153,9 @@ export function BriefSaathi() {
         ...current,
         { id: nextId.current++, role: 'assistant', text: answer.trim() },
       ]);
-    } catch {
+    } catch (error) {
       if (requestId.current !== currentRequestId) return;
-      setOfflineNotice('Live chat is unavailable. Answering from the local help guide.');
+      setOfflineNotice(getOfflineNotice(error));
       setMessages((current) => [
         ...current,
         {

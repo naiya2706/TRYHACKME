@@ -849,13 +849,11 @@ p {
   min-height: 280px;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border-glass);
+  border: 1px solid #475569;
   border-radius: 1.25rem;
-  color: var(--text-primary);
-  background: var(--bg-glass-strong);
+  color: #f8fafc;
+  background: #0b1220;
   box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 
 .saathi-header {
@@ -864,8 +862,9 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-bottom: 1px solid var(--border-glass);
+  border-bottom: 1px solid #334155;
   padding: 0.8rem 0.9rem;
+  background: #0f172a;
 }
 
 .saathi-header h2 {
@@ -876,7 +875,7 @@ p {
 
 .saathi-eyebrow {
   margin: 0;
-  color: var(--accent-fg);
+  color: #93c5fd;
   font-size: 0.65rem;
   font-weight: 750;
   letter-spacing: 0.11em;
@@ -888,10 +887,10 @@ p {
   width: 40px;
   height: 40px;
   place-items: center;
-  border: 1px solid var(--border-glass);
+  border: 1px solid #475569;
   border-radius: 999px;
-  color: var(--text-secondary);
-  background: var(--bg-subtle);
+  color: #f8fafc;
+  background: #1e293b;
   cursor: pointer;
 }
 
@@ -913,10 +912,11 @@ p {
 
 .saathi-message {
   max-width: 92%;
-  border: 1px solid var(--border-glass);
+  border: 1px solid #475569;
   border-radius: 1rem;
   padding: 0.65rem 0.8rem;
   overflow-wrap: anywhere;
+  color: #f8fafc;
 }
 
 .saathi-message p {
@@ -926,19 +926,19 @@ p {
 
 .saathi-message--assistant {
   align-self: flex-start;
-  background: var(--bg-subtle);
+  background: #1e293b;
 }
 
 .saathi-message--user {
   align-self: flex-end;
-  border-color: var(--green-border);
-  background: var(--green-bg);
+  border-color: #3b82a0;
+  background: #164e63;
 }
 
 .saathi-offline-badge {
   display: inline-block;
   margin-bottom: 0.3rem;
-  color: var(--amber-fg);
+  color: #fde68a;
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.03em;
@@ -952,11 +952,11 @@ p {
 
 .saathi-suggestions button {
   min-height: 40px;
-  border: 1px solid var(--border-glass);
+  border: 1px solid #475569;
   border-radius: 999px;
   padding: 0.45rem 0.7rem;
-  color: var(--text-primary);
-  background: var(--bg-glass);
+  color: #f8fafc;
+  background: #1e293b;
   font: inherit;
   font-size: 0.75rem;
   text-align: left;
@@ -964,7 +964,7 @@ p {
 }
 
 .saathi-suggestions button:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: #334155;
 }
 
 .saathi-loading,
@@ -977,19 +977,19 @@ p {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--text-muted);
+  color: #cbd5e1;
 }
 
 .saathi-loading-dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: var(--accent-start);
+  background: #60a5fa;
   animation: saathi-pulse 900ms ease-in-out infinite alternate;
 }
 
 .saathi-error {
-  color: var(--amber-fg);
+  color: #fde68a;
 }
 
 @keyframes saathi-pulse {
@@ -1001,8 +1001,9 @@ p {
 
 .saathi-form {
   flex: 0 0 auto;
-  border-top: 1px solid var(--border-glass);
+  border-top: 1px solid #334155;
   padding: 0.65rem 0.75rem 0.45rem;
+  background: #111c2c;
 }
 
 .saathi-input {
@@ -1010,17 +1011,17 @@ p {
   width: 100%;
   min-height: 3.25rem;
   resize: vertical;
-  border: 1px solid var(--border-glass);
+  border: 1px solid #64748b;
   border-radius: 0.85rem;
   padding: 0.55rem 0.7rem;
-  color: var(--text-primary);
-  background: var(--bg-glass);
+  color: #f8fafc;
+  background: #1e293b;
   font: inherit;
   font-size: 0.875rem;
 }
 
 .saathi-input::placeholder {
-  color: var(--text-muted);
+  color: #cbd5e1;
 }
 
 .saathi-form-actions {
@@ -1029,7 +1030,7 @@ p {
   justify-content: space-between;
   gap: 0.5rem;
   padding-top: 0.35rem;
-  color: var(--text-muted);
+  color: #cbd5e1;
   font-size: 0.68rem;
 }
 
@@ -1052,12 +1053,13 @@ p {
 
 .saathi-footer {
   flex: 0 0 auto;
-  border-top: 1px solid var(--border-glass);
+  border-top: 1px solid #334155;
   padding: 0.55rem 0.8rem max(0.6rem, env(safe-area-inset-bottom));
-  color: var(--text-muted);
+  color: #cbd5e1;
   font-size: 0.65rem;
   line-height: 1.4;
   text-align: center;
+  background: #0f172a;
 }
 
 @media (max-width: 639px) {

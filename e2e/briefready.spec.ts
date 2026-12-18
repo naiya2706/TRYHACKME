@@ -216,6 +216,15 @@ test('Brief Saathi uses only chat data and displays the mocked server answer', a
   await page.getByRole('button', { name: 'Generate brief' }).click();
   await page.getByRole('button', { name: 'Brief Saathi' }).click();
   await expect(page.getByRole('dialog', { name: 'Brief Saathi chat helper' })).toBeVisible();
+  const chatColors = await page.locator('.saathi-panel').evaluate((panel) => {
+    const input = panel.querySelector('.saathi-input');
+    return {
+      panel: getComputedStyle(panel).backgroundColor,
+      input: input ? getComputedStyle(input).backgroundColor : '',
+    };
+  });
+  expect(chatColors.panel).toBe('rgb(11, 18, 32)');
+  expect(chatColors.input).not.toBe(chatColors.panel);
   await expect(page.getByText('Your brief and request text are never sent.')).toBeVisible();
   await page.getByRole('button', { name: 'What does Confirmed mean?' }).click();
 
@@ -230,6 +239,25 @@ test('Brief Saathi falls back to the local FAQ when its endpoint is unavailable'
   await page.getByRole('textbox', { name: 'Ask Brief Saathi a question' }).fill('What is BriefReady?');
   await page.getByRole('button', { name: 'Send message' }).click();
 
+  await expect(page.getByText('Offline helper', { exact: true })).toBeVisible();
+  await expect(page.getByText(/browser-based tool that turns a client request/)).toBeVisible();
+});
+
+test('Brief Saathi explains a failed Vercel function and keeps the local FAQ available', async ({
+  page,
+}) => {
+  await page.route('**/api/saathi', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'text/plain',
+      body: 'FUNCTION_INVOCATION_FAILED',
+    })
+  );
+  await page.getByRole('button', { name: 'Brief Saathi' }).click();
+  await page.getByRole('textbox', { name: 'Ask Brief Saathi a question' }).fill('What is BriefReady?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Vercel chat function failed (HTTP 500)');
   await expect(page.getByText('Offline helper', { exact: true })).toBeVisible();
   await expect(page.getByText(/browser-based tool that turns a client request/)).toBeVisible();
 });
