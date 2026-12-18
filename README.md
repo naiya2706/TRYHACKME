@@ -13,6 +13,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-tryhackme--five.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://tryhackme-five.vercel.app/)
 [![Source Code](https://img.shields.io/badge/Source%20Code-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/naiya2706/TRYHACKME)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/QfMFa_K-tWo)
 
 ![Hackathon](https://img.shields.io/badge/TryHackMe-Hackathon-FF9933?style=flat-square)
 ![Status](https://img.shields.io/badge/status-working%20prototype-orange?style=flat-square)
@@ -20,8 +21,8 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-174%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-21%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-166%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-15%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?style=flat-square&logo=vercel&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-chat%20helper%20only-4285F4?style=flat-square&logo=google&logoColor=white)
 
@@ -38,16 +39,22 @@ BriefReady helps freelancers, agencies and small teams turn the words a client a
 | | |
 |---|---|
 | 🌐 **Live demo** | [tryhackme-five.vercel.app](https://tryhackme-five.vercel.app/) |
+| 🎬 **Demo video** | [youtu.be/QfMFa_K-tWo](https://youtu.be/QfMFa_K-tWo) |
 | 💻 **Source code** | [github.com/naiya2706/TRYHACKME](https://github.com/naiya2706/TRYHACKME) |
 | 🏗️ **Architecture notes** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | 🧪 **Testing and evaluation** | [docs/TESTING.md](docs/TESTING.md) |
-| 🧭 **Responsible design** | [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) |
-| 📝 **Development log** | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) |
 
-> **Status: working prototype.** There is no demo account because the app has no login; open the live demo and use it directly. See [Privacy and Data Status](#privacy-and-data-status).
+> **Status: working prototype.** No login or demo account is needed: open the live demo and use it directly. See [Privacy and Data Status](#privacy-and-data-status).
+
+## Demo Video
+
+Watch the BriefReady walkthrough on YouTube: **[https://youtu.be/QfMFa_K-tWo](https://youtu.be/QfMFa_K-tWo)**
+
+[![BriefReady Demo Video](https://img.youtube.com/vi/QfMFa_K-tWo/maxresdefault.jpg)](https://youtu.be/QfMFa_K-tWo)
 
 ## Table of contents
 
+- [Demo Video](#demo-video)
 - [The problem and our solution](#the-problem-and-our-solution)
 - [Why BriefReady](#why-briefready)
 - [What makes it different](#what-makes-it-different)
@@ -95,7 +102,7 @@ BriefReady turns that message into something both sides can review: what was cle
 - **Deterministic, rule-based analysis** — No AI is used to analyze a brief. The same input always gives the same output, and it runs entirely in the browser.
 - **Out-of-scope awareness** — Negations such as "we do not need a contact form" or "admin panel nahi chahiye" stay out of the deliverables.
 - **English and Hinglish** — Vague words and negations in both are detected, with English explanations and questions.
-- **Client review links with no server** — Each share link carries the brief title and either questions or confirmed item text in the URL fragment; the original request is never included.
+- **Client answer loop with no server** — The share link carries only the brief title and questions in the URL fragment; the original request is never included.
 - **Portable output** — PDF, DOCX, Markdown, plain text, client email and JSON backup with import and restore.
 - **Honest helper** — Brief Saathi answers questions about the app only, and politely refuses everything else.
 
@@ -135,8 +142,6 @@ BriefReady turns that message into something both sides can review: what was cle
 - Changed deadlines, budgets, page counts and platform or device choices are flagged as **Conflicting** and shown beside the earlier quote.
 - Resolve each conflict by keeping the old value, using the new value, or marking it **To be confirmed**.
 - Answered / Open / Conflicting counts and a completeness change after every merge.
-- **Share for confirmation** creates a read-only link with the brief title and confirmed item text only; the link expires after 30 days.
-- The client can Agree or Disagree with each item and copy a versioned `[BRIEFREADY-CONFIRM v1]` response. Merging it marks agreements **Client confirmed** and disagreements **Conflicting**, including any client note.
 
 ### Export and backup
 
@@ -168,7 +173,7 @@ BriefReady turns that message into something both sides can review: what was cle
 - **Confirmed:** Project type: website — quote: “website”
 - **Unclear:** “modern” (subjective visual direction) and “quickly” (no date or timeline)
 - **Missing:** pages and screens, features, content ownership, deadline, definition of done and other decisions not stated
-- **Deliverables:** a website build plus items marked “To be confirmed”
+- **Deliverables:** a website build plus items pending client confirmation
 - **Questions:** What pages and features are needed? Who provides the content? What is the launch date and how will completion be approved?
 
 “Modern” and “quickly” are never converted into requirements; their exact spans stay highlighted and are paired with clarification prompts.
@@ -268,7 +273,7 @@ Also included: a reliability pass (error boundary, corrupted-storage recovery, e
 
 > These numbers describe only this included test corpus, which the team wrote alongside the engine. They are **not** a general accuracy claim for unseen client requests.
 
-Test suite at the time of writing: **174 unit tests** and **21 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
+Test suite at the time of writing: **166 unit tests** and **15 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
 
 ## Getting Started
 
@@ -310,7 +315,7 @@ Brief analysis needs **no** environment variables. Only the optional Brief Saath
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Optional | Server-side key for Brief Saathi. Never put it in source code or a `VITE_` variable. |
-| `GEMINI_MODEL` | Optional | Gemini model name. Defaults to `gemini-3.5-flash-lite`. |
+| `GEMINI_MODEL` | Optional | Gemini model name. Defaults to `gemini-2.5-flash`. |
 
 Never commit `.env.local` or any real key. `.gitignore` ignores `.env*` and allows only `.env.example`.
 
@@ -332,9 +337,9 @@ Never commit `.env.local` or any real key. `.gitignore` ignores `.env*` and allo
 1. Open the app. The landing screen loads and the guided tour offers a quick walkthrough (skip any time).
 2. Paste a client request, or pick an English, Hinglish or email-style example, then choose **Generate brief**.
 3. Review Confirmed, Unclear, Missing and Out of scope items, edit as needed, and check the deliverables checklist.
-4. Open **Copy / Export** and choose **Share questions** for open questions or **Share for confirmation** for confirmed scope.
-5. The client answers questions or agrees/disagrees with each shared item, then copies the structured reply.
-6. Paste the reply into **Client reply** and choose **Merge reply**. Confirmation responses mark agreements **Client confirmed** and disagreements **Conflicting** with the client's note.
+4. Open **Copy / Export → Share questions** and send the link to the client.
+5. The client answers on the link page and copies their structured reply.
+6. Paste the reply into **Client reply** and choose **Merge reply**.
 7. Resolve any conflicting answers: keep the old value, use the new value, or mark it to be confirmed.
 8. Export the brief as PDF, DOCX, Markdown, plain text, email or JSON, and restore a JSON backup anywhere.
 
@@ -348,19 +353,26 @@ Never commit `.env.local` or any real key. `.gitignore` ignores `.env*` and allo
 
 ## AI and external services disclosure
 
-Brief analysis is deterministic and rule-based and runs locally. The only AI in the product is **Brief Saathi**, which uses Google Gemini through a server function and receives only the chat messages you type. AI coding assistants (GitHub Copilot in VS Code) were used during development. The team defined the requirements, designed the rules and the Grounding Guard, reviewed every change, wrote and ran the tests, and decided what shipped. Brief analysis itself uses no AI.
+Brief analysis is deterministic and rule-based and runs locally. The only AI in the product is **Brief Saathi**, which uses Google Gemini through a server function and receives only the chat messages you type. AI coding assistants were used during development for drafting and review, and the team reviewed the result.
 
 Using live Brief Saathi sends your chat message (and a few recent chat turns) to this project's server function, which forwards them to Google Gemini along with a fixed BriefReady FAQ instruction. That instruction contains no user brief or request. The original request and generated brief are never included. Chat content therefore leaves the browser, so do not enter sensitive or confidential information. The offline FAQ fallback makes no Gemini call.
 
 Brief Saathi answers only questions about BriefReady. For anything else it replies exactly: *"Not a reliable question. I can only answer questions about BriefReady."*
 
-## Third-party components
-
-`src/components/ui/particle-agent.tsx` is an adapted existing component. SOURCE AND LICENCE: Source and licence were not stated in the file we received (a component snippet provided with an integration prompt). It is used as supplied, with only small fixes for building in our project, and it is credited here as third-party code.
-
 ## Screenshots
 
 Project screenshots live in [`docs/screenshots/`](docs/screenshots/).
+
+<!-- After adding screenshots, remove this comment and keep these lines (edit file names):
+
+| Landing | Brief |
+|---|---|
+| ![Landing](docs/screenshots/landing.png) | ![Brief](docs/screenshots/brief.png) |
+
+| Client answer page | Mobile |
+|---|---|
+| ![Answer page](docs/screenshots/answer.png) | ![Mobile](docs/screenshots/mobile.png) |
+-->
 
 ## Project Structure
 
@@ -390,7 +402,7 @@ Project screenshots live in [`docs/screenshots/`](docs/screenshots/).
 - Request text is rendered as text and is never executed; script-like input is covered by tests.
 - Saved data is validated before use; invalid data is reset with an in-app notice, and render errors are contained by an error boundary.
 - The deployed app sends a strict Content-Security-Policy (`connect-src 'self'`), `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
-- Client links carry the brief title and either questions or confirmed item text in the URL fragment, with a 30-day expiry and size limits. Neither link contains the original request; anyone holding a link can read its shared content.
+- Client links carry only the brief title and questions in the URL fragment, with a 30-day expiry and size limits. Anyone holding a link can read those questions.
 - The Gemini key is read only on the server. The helper endpoint validates and length-limits input, keeps a short chat history, applies a timeout, and has a best-effort per-IP rate limit.
 - The analysis engine makes no network calls. Tests mock the Gemini call and never send real requests to Google.
 
@@ -432,7 +444,7 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-**Team PseudoCoders · TryHackMe Hackathon **
+*Team PseudoCoders · TryHackMe Hackathon *
 
 *Developed by- Harsh Savalia · Khush Patel · Naiya Panchal*
 
