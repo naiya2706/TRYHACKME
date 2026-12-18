@@ -49,7 +49,7 @@ Implemented:
 - Colour is never the only signal: sections use labels, icons and underline styles as well.
 - A dark theme with light text for readability.
 
-Checked automatically: [FILL IN after running the axe check: number of pages scanned, and the number of serious or critical violations, which should be 0].
+The axe E2E test scanned four screens—landing, generated brief, client answer page, and client confirmation page—and found 0 serious or critical violations.
 
 Known gaps: it has not been tested with real screen reader users; the landing animation is decorative; and Hinglish findings are explained in English only.
 
@@ -64,4 +64,4 @@ Known gaps: it has not been tested with real screen reader users; the landing an
 
 - **In the product:** the only AI is the optional Brief Saathi helper (Google Gemini, via a server function). It receives chat messages only. Brief analysis uses no AI.
 - AI coding assistants (GitHub Copilot in VS Code) were used during development. The team defined the requirements, designed the rules and the Grounding Guard, reviewed every change, wrote and ran the tests, and decided what shipped. Brief analysis itself uses no AI.
-- **Third-party material:** the landing-screen particle figure (`src/components/ui/particle-agent.tsx`) is an existing component adapted for this project. [FILL IN: where it came from and its licence.] Other libraries are listed in `package.json` and used under their licences.
+- **Third-party material:** `src/components/ui/particle-agent.tsx`. SOURCE AND LICENCE: Source and licence were not stated in the file we received (a component snippet provided with an integration prompt). It is used as supplied, with only small fixes for building in our project, and it is credited here as third-party code. Other libraries are listed in `package.json` and used under their licences.

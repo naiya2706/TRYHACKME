@@ -20,8 +20,8 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-173%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-17%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-174%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-21%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?style=flat-square&logo=vercel&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-chat%20helper%20only-4285F4?style=flat-square&logo=google&logoColor=white)
 
@@ -43,9 +43,8 @@ BriefReady helps freelancers, agencies and small teams turn the words a client a
 | 🧪 **Testing and evaluation** | [docs/TESTING.md](docs/TESTING.md) |
 | 🧭 **Responsible design** | [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) |
 | 📝 **Development log** | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) |
-| 👥 **User testing** | [docs/USER_TESTING.md](docs/USER_TESTING.md) |
 
-> **Status: working prototype.** No login or demo account is needed: open the live demo and use it directly. See [Privacy and Data Status](#privacy-and-data-status).
+> **Status: working prototype.** There is no demo account because the app has no login; open the live demo and use it directly. See [Privacy and Data Status](#privacy-and-data-status).
 
 ## Table of contents
 
@@ -269,7 +268,7 @@ Also included: a reliability pass (error boundary, corrupted-storage recovery, e
 
 > These numbers describe only this included test corpus, which the team wrote alongside the engine. They are **not** a general accuracy claim for unseen client requests.
 
-Test suite at the time of writing: **173 unit tests** and **17 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
+Test suite at the time of writing: **174 unit tests** and **21 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
 
 ## Getting Started
 
@@ -357,7 +356,7 @@ Brief Saathi answers only questions about BriefReady. For anything else it repli
 
 ## Third-party components
 
-`src/components/ui/particle-agent.tsx` is an adapted existing component (source and licence: [FILL IN]).
+`src/components/ui/particle-agent.tsx` is an adapted existing component. SOURCE AND LICENCE: Source and licence were not stated in the file we received (a component snippet provided with an integration prompt). It is used as supplied, with only small fixes for building in our project, and it is credited here as third-party code.
 
 ## Screenshots
 

@@ -26,8 +26,8 @@ npm run build
 | Check | Count |
 |---|---:|
 | Unit test files | 12 |
-| Unit tests (Vitest) | 173 |
-| End-to-end tests (Playwright) | 17 |
+| Unit tests (Vitest) | 174 |
+| End-to-end tests (Playwright) | 21 |
 | Labelled corpus requests | 115 |
 
 Counts change as tests are added. Run the commands above for current numbers.
@@ -84,11 +84,11 @@ No test sends a request to Google Gemini.
 
 ### Unseen requests
 
-[FILL IN after labelling: number of requests written by people outside the team, and the precision and recall measured on them. Report the real figures even if they are below 100%.]
+Not yet measured on requests written by people outside the team. This is a known limitation.
 
 ## Accessibility check
 
-[FILL IN after running the automated accessibility check: pages scanned and number of serious or critical violations.]
+The axe E2E test scanned four screens—landing, generated brief, client answer page, and client confirmation page—and found 0 serious or critical violations.
 
 ## Secret handling
 
