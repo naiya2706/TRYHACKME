@@ -6,7 +6,7 @@
 
 **Turn vague client requests into clear, quote-backed project briefs**
 
-**TryHackMe Hackathon· Team PseudoCoders**
+**TryHackMe Hackathon · Organised by BuildX · Team PseudoCoders**
 *A scoping assistant for freelancers and small teams that never invents a requirement*
 
 *"Every confirmed item is backed by the client's own words."*
@@ -14,7 +14,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-tryhackme--five.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://tryhackme-five.vercel.app/)
 [![Source Code](https://img.shields.io/badge/Source%20Code-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/naiya2706/TRYHACKME)
 
-![BuildX](https://img.shields.io/badge/BuildX-Round%203-FF9933?style=flat-square)
+![Hackathon](https://img.shields.io/badge/TryHackMe-Hackathon-FF9933?style=flat-square)
 ![Status](https://img.shields.io/badge/status-working%20prototype-orange?style=flat-square)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -54,7 +54,7 @@ BriefReady helps freelancers, agencies and small teams turn the words a client a
 - [Worked example](#worked-example)
 - [Hinglish and client replies](#hinglish-and-client-replies)
 - [How it works (data flow)](#how-it-works-data-flow)
-- [Round 3 improvements](#round-3-improvements)
+- [Key improvements](#key-improvements)
 - [Tech Stack](#tech-stack)
 - [Feasibility and viability](#feasibility-and-viability)
 - [Measured results](#measured-results)
@@ -210,15 +210,15 @@ After the client replies with `Need 5 pages and a contact form. Launch by March 
 
 The code path is **analyzer → store → UI → exporters**. More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Round 3 improvements
+## Key improvements
 
-These are the three improvements we named at Round 2, and what changed in the build.
+The three major improvements in the current build:
 
 1. **Deeper extraction.** Negation and out-of-scope detection (English and Hinglish, clause-level), relative dates, firm versus approximate budgets, and split feature lists, all measured on a labelled corpus (`npm run eval`).
 2. **Conflict tracking.** Question IDs with Open, Answered and Conflicting statuses, replies matched to questions, contradicting answers flagged, and an explicit resolve step with a change log.
 3. **Client answer link and export.** A no-server client answer page, PDF and DOCX export, and JSON import and restore.
 
-Also added in Round 3: a reliability pass (error boundary, corrupted-storage recovery, edge-case input tests, CI), the landing screen with guided tutorial, and the Brief Saathi helper.
+Also included: a reliability pass (error boundary, corrupted-storage recovery, edge-case input tests, CI), the landing screen with guided tutorial, and the Brief Saathi helper.
 
 ## Tech Stack
 
@@ -435,6 +435,6 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-*Team PseudoCoders · TryHackMe Hackathon*
+*Team PseudoCoders · TryHackMe Hackathon · Organised by BuildX*
 
 </div>
