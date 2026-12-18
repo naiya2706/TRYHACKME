@@ -435,6 +435,8 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-*Team PseudoCoders · TryHackMe Hackathon · Organised by BuildX*
+*Team PseudoCoders · TryHackMe Hackathon *
+
+*Developed by- Harsh Savalia · Khush Pastel · Naiya Panchal*
 
 </div>
