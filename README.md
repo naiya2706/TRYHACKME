@@ -6,7 +6,7 @@
 
 **Turn vague client requests into clear, quote-backed project briefs**
 
-**BuildX Hackathon · Round 3 · Team PseudoCoders**
+**TryHackMe Hackathon· Team PseudoCoders**
 *A scoping assistant for freelancers and small teams that never invents a requirement*
 
 *"Every confirmed item is backed by the client's own words."*
@@ -435,6 +435,6 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-*Team PseudoCoders · BuildX Hackathon · Round 3*
+*Team PseudoCoders · TryHackMe Hackathon*
 
 </div>
