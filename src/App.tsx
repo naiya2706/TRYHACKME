@@ -10,7 +10,6 @@ import { Toast } from './components/Toast';
 import { useBriefStore } from './hooks/useBriefStore';
 import { markInternalCopy } from './lib/clipboard';
 import { DEFAULT_REQUEST_SAMPLE } from './lib/samples';
-import { hasCompletedTutorial, markTutorialComplete } from './lib/onboarding';
 import { isClientConfirmationReply, parseClientConfirmation } from './lib/replyFormat';
 
 export function App() {
@@ -34,18 +33,11 @@ export function App() {
   useEffect(() => {
     if (tutorialStartedRef.current) return;
     tutorialStartedRef.current = true;
-    if (hasCompletedTutorial()) {
-      if (state.activeBrief?.transient) {
-        dispatch({ type: 'NEW_DRAFT' });
-      }
-      return;
-    }
     if (!state.activeBrief) generate(DEFAULT_REQUEST_SAMPLE, undefined, false, true);
     setTutorialOpen(true);
   }, [dispatch, generate, state.activeBrief]);
 
   const finishTutorial = useCallback(() => {
-    markTutorialComplete();
     setTutorialOpen(false);
     if (state.activeBrief?.transient) {
       dispatch({ type: 'NEW_DRAFT' });

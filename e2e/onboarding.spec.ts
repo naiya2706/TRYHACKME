@@ -15,6 +15,7 @@ test('a keyboard press skips the landing screen for the current session', async 
 
   await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Clarify before you build.' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('briefready:landing-seen'))).toBe('true');
 });
 
@@ -47,12 +48,13 @@ test('the landing keeps its loading progress and simplified mobile layout', asyn
   ).toBeLessThan(1);
 });
 
-test('the landing automatically opens the dark-themed app without a theme control', async ({ page }) => {
+test('the landing automatically opens the dark-themed app and tutorial', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible({
     timeout: 15000,
   });
+  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('group', { name: 'Color theme' })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem('briefready:landing-seen'))).toBe('true');
@@ -90,7 +92,7 @@ test('the figure overlaps the app name without clipping progress on short screen
   }
 });
 
-test('skipping the tutorial with Escape stores the completion flag', async ({ page }) => {
+test('the tutorial can be skipped and opens again on the next visit', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('briefready:landing-seen', 'true');
   });
@@ -105,10 +107,13 @@ test('skipping the tutorial with Escape stores the completion flag', async ({ pa
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Client project request' })).toHaveValue('');
   await expect(page.getByRole('region', { name: 'Original request' })).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBe('true');
+  expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBeNull();
+
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
 });
 
-test('a stored tutorial done flag prevents the tutorial from opening', async ({ page }) => {
+test('a legacy tutorial completion flag does not prevent the tutorial from opening', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('briefready:landing-seen', 'true');
     localStorage.setItem('briefready:tutorial-done', 'true');
@@ -116,9 +121,10 @@ test('a stored tutorial done flag prevents the tutorial from opening', async ({ 
   await page.goto('/');
 
   await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBe('true');
 
+  await page.getByRole('button', { name: 'Skip tutorial', exact: true }).click();
   await page.getByRole('button', { name: 'Replay tutorial' }).click();
   await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
   await page.getByRole('button', { name: 'Skip tutorial', exact: true }).click();
@@ -184,5 +190,5 @@ test('the guided tour advances through all eight steps and can finish', async ({
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBe('true');
+  expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBeNull();
 });
