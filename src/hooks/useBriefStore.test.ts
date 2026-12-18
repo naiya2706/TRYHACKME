@@ -8,6 +8,7 @@ import {
   type StoreState,
 } from './useBriefStore';
 import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
+import { formatClientConfirmation } from '../lib/replyFormat';
 
 function createBriefRecord(original: string): BriefRecord {
   const analyzed = analyzeRequest(original);
@@ -30,6 +31,56 @@ function createBriefRecord(original: string): BriefRecord {
 }
 
 describe('brief reducer', () => {
+  it('merges client confirmations without appending them to the original request', () => {
+    const brief = createBriefRecord(
+      'Build a 5 page marketing website with a contact form.'
+    );
+    const [agreedItem, disagreedItem] = brief.confirmed;
+    expect(agreedItem).toBeDefined();
+    expect(disagreedItem).toBeDefined();
+    const confirmation = formatClientConfirmation([
+      { id: agreedItem.id, decision: 'agree', note: '' },
+      { id: disagreedItem.id, decision: 'disagree', note: 'Please remove this feature.' },
+    ]);
+
+    const merged = mergeClientReply(brief, confirmation);
+
+    expect(merged.original).toBe(brief.original);
+    expect(merged.confirmed.find((item) => item.id === agreedItem.id))
+      .toMatchObject({ clientConfirmationStatus: 'confirmed' });
+    expect(merged.confirmed.find((item) => item.id === disagreedItem.id))
+      .toMatchObject({
+        clientConfirmationStatus: 'conflicting',
+        clientNote: 'Please remove this feature.',
+      });
+    expect(merged.changeLog.at(-1)?.action).toBe('client confirmation merged');
+    expect(mergeClientReply(merged, confirmation)).toBe(merged);
+  });
+
+  it('resolves a client confirmation conflict through the reducer and records the change', () => {
+    const brief = createBriefRecord('Build a website with a contact form.');
+    const disagreedItem = brief.confirmed[0];
+    const confirmation = formatClientConfirmation([
+      { id: disagreedItem.id, decision: 'disagree', note: 'We do not want this.' },
+    ]);
+    const initial: StoreState = {
+      inputText: brief.original,
+      activeBrief: brief,
+      history: [brief],
+      liveMode: false,
+      undoSnapshot: null,
+    };
+    const merged = reducer(initial, { type: 'MERGE_CLIENT_REPLY', reply: confirmation });
+    const resolved = reducer(merged, {
+      type: 'RESOLVE_CLIENT_CONFIRMATION',
+      id: disagreedItem.id,
+      resolution: 'remove',
+    });
+
+    expect(resolved.activeBrief?.confirmed.some((item) => item.id === disagreedItem.id)).toBe(false);
+    expect(resolved.activeBrief?.changeLog.at(-1)?.action).toBe('conflict resolved');
+  });
+
   it('keeps tutorial example briefs out of persisted history', () => {
     const state: StoreState = {
       inputText: '',

@@ -27,6 +27,8 @@ export type Item = {
   category: Category;
   edited?: boolean;
   fromClientReply?: boolean;
+  clientConfirmationStatus?: 'confirmed' | 'conflicting' | 'kept' | 'to-be-confirmed';
+  clientNote?: string;
 };
 
 export type OutOfScopeItem = {
@@ -59,6 +61,7 @@ export type UnclearItem = Item & {
 export type ChangeLogAction =
   | 'created'
   | 'reply merged'
+  | 'client confirmation merged'
   | 'item edited'
   | 'item moved'
   | 'item deleted'

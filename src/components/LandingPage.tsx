@@ -82,8 +82,11 @@ export function LandingPage({ onComplete }: LandingPageProps) {
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       className={`landing-screen ${useParticleHero ? 'landing-screen--particle' : 'landing-screen--static'}${isLeaving ? ' landing-screen--leaving' : ''}`}
     >
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {useParticleHero && (
         <div className="landing-particle-layer" aria-hidden="true">
           <ParticleAgent state={particleState} followCursor={true} className="absolute inset-0 h-full w-full" />

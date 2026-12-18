@@ -20,6 +20,12 @@ test('a keyboard press skips the landing screen for the current session', async 
 
 test('the landing keeps its loading progress and simplified mobile layout', async ({ page }) => {
   await freezeLandingProgress(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: () => null,
+    });
+  });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Clarify before you build.' })).toBeVisible();
@@ -93,7 +99,7 @@ test('skipping the tutorial with Escape stores the completion flag', async ({ pa
   await expect.poll(() =>
     page.evaluate(() => JSON.parse(localStorage.getItem('briefready:history') ?? 'null'))
   ).toEqual([]);
-  await expect(page.getByRole('button', { name: 'Brief history' })).not.toContainText('1');
+  await expect(page.getByRole('button', { name: 'History' })).not.toContainText('1');
   await page.keyboard.press('Escape');
 
   await expect(page.getByRole('dialog')).toHaveCount(0);

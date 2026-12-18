@@ -89,6 +89,24 @@ html {
   min-height: 100dvh;
 }
 
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10000;
+  transform: translateY(-180%);
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  color: #fff;
+  background: #245eb4;
+  font-weight: 700;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 35%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
 .app-ui,
 .app-ui * {
   user-select: none;

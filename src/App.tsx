@@ -11,6 +11,7 @@ import { useBriefStore } from './hooks/useBriefStore';
 import { markInternalCopy } from './lib/clipboard';
 import { DEFAULT_REQUEST_SAMPLE } from './lib/samples';
 import { hasCompletedTutorial, markTutorialComplete } from './lib/onboarding';
+import { isClientConfirmationReply, parseClientConfirmation } from './lib/replyFormat';
 
 export function App() {
   const { state, dispatch, generate, openHistoryItem } = useBriefStore();
@@ -133,6 +134,7 @@ export function App() {
         if (selectedText) markInternalCopy(event.clipboardData, selectedText);
       }}
     >
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="mesh-backdrop" aria-hidden="true">
         <div className="ambient-bubbles">
           <span />
@@ -180,7 +182,6 @@ export function App() {
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              aria-label="Brief history"
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border cursor-pointer transition-colors hover:bg-[var(--bg-hover)]"
               style={{
                 background: 'var(--bg-subtle)',
@@ -227,7 +228,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(380px,520px)_minmax(0,1fr)] gap-5 items-start">
           <InputPanel
             value={state.inputText}
@@ -255,12 +256,28 @@ export function App() {
               onUpdateTitle={(title) => dispatch({ type: 'UPDATE_TITLE', title })}
               onUpdateNotes={(notes) => dispatch({ type: 'UPDATE_NOTES', notes })}
               onMergeReply={(reply) => {
+                if (isClientConfirmationReply(reply)) {
+                  try {
+                    parseClientConfirmation(reply);
+                  } catch (error) {
+                    setToastMessage(
+                      error instanceof Error
+                        ? error.message
+                        : 'This client confirmation could not be read.'
+                    );
+                    return false;
+                  }
+                }
                 if (state.liveMode) skipNextLiveRef.current = true;
                 dispatch({ type: 'MERGE_CLIENT_REPLY', reply });
+                return true;
               }}
               onRestore={(brief) => dispatch({ type: 'IMPORT_BRIEF', brief })}
               onResolveConflict={(id, resolution) =>
                 dispatch({ type: 'RESOLVE_CONFLICT', id, resolution })
+              }
+              onResolveClientConfirmation={(id, resolution) =>
+                dispatch({ type: 'RESOLVE_CLIENT_CONFIRMATION', id, resolution })
               }
               onEditConfirmed={(id, text) =>
                 dispatch({ type: 'EDIT_CONFIRMED', id, text })

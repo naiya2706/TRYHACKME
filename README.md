@@ -1,57 +1,162 @@
+<div align="center">
+
 # BriefReady
 
-**Turn vague client requests into clear, quote-backed project briefs.**
+### Clarify. Quote. Build.
 
-Vague project requests lead to mismatched expectations, scope creep, and estimates built on assumptions. BriefReady helps freelancers and small teams turn the words a client actually sent into a draft brief they can review together.
+**Turn vague client requests into clear, quote-backed project briefs**
 
-## How it works
+**TryHackMe Hackathon · Team PseudoCoders**
+*A scoping assistant for freelancers and small teams that never invents a requirement*
 
-Paste a request. A deterministic, browser-only rules engine sorts the text into review sections:
+*"Every confirmed item is backed by the client's own words."*
 
-- **Confirmed requirements** are detected only when the original request explicitly contains a matching phrase. Every generated confirmed item carries an exact quote and character offsets back to the source.
-- **Unclear wording** calls out subjective or open-ended terms such as “modern” and “quickly,” with an explanation and a question to ask.
-- **Missing decisions** highlights important scope details not stated in the request, such as pages, features, content ownership, a deadline, acceptance criteria, budget, and platform.
-- **Out of scope** captures exact phrases where the client rejects a feature or page, keeping those items out of the deliverables checklist.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-tryhackme--five.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://tryhackme-five.vercel.app/)
+[![Source Code](https://img.shields.io/badge/Source%20Code-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/naiya2706/TRYHACKME)
 
-The brief also includes a deliverables checklist, prioritized client questions with Open, Answered, or Conflicting status, and a completeness score. The score reflects how many weighted decision areas have explicit coverage, with penalties for unclear wording and unresolved conflicts; it is a scoping aid, not a measure of project quality.
+![Hackathon](https://img.shields.io/badge/TryHackMe-Hackathon-FF9933?style=flat-square)
+![Status](https://img.shields.io/badge/status-working%20prototype-orange?style=flat-square)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-173%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-17%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?style=flat-square&logo=vercel&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-chat%20helper%20only-4285F4?style=flat-square&logo=google&logoColor=white)
 
-BriefReady never infers requirements: each automatically confirmed item must be backed by an exact source quote. Review and edit the draft with your client before treating it as agreed scope.
+</div>
 
-## Features
+---
 
-- Original request shown verbatim with inline confirmed and unclear highlights
-- English and Hinglish vague-term detection with English explanations and questions
-- Relative deadlines are marked unclear until the client provides a calendar date
-- Firm budget amounts are separated from approximate budgets and caps
-- Common feature lists are split into individually quoted requirements
-- Explicit exclusions appear in an out-of-scope list and never become confirmed deliverables
-- Editable title, notes, items, deliverables, and client questions
-- Merge one or more client replies into the original brief, with quote-backed updates
-- Map replies to question IDs or clearly stated categories; repeated identical replies are ignored
-- Detect changed deadlines, budgets, page counts, and platform/device choices without silently replacing the old value
-- Resolve conflicts by keeping the old value, using the new value, or leaving it to be confirmed
-- Client-reply source badges and completeness changes after a merge
-- Answered/open/conflicting question counts and a collapsible change log
-- Out-of-scope items, question statuses, conflict quotes, and resolution history in exports
-- Undo after deleting an item; move items between review sections
-- Reorder questions with drag-and-drop or move-up/down controls
-- Live analysis mode
-- Local history for up to 20 briefs
-- Copy as Markdown, plain text, client email, or questions only
-- Share questions through a compressed client-answer link
-- Copy answers in the versioned BriefReady reply format
-- Export PDF and DOCX documents, plus Markdown and JSON
-- Import and restore a validated JSON backup between browsers
-- Download Markdown and JSON
-- Light and dark themes
-- Full-viewport palette-based backgrounds, softly animated bubbles, and a bubble cursor
-- Once-per-session welcome screen and first-visit guided tour with replay controls
-- English, Hinglish, and email-style sample requests for trying the analyzer
-- Optional Brief Saathi chat helper for product help; the request and brief are never attached
-- Responsive phone, tablet, and desktop layouts
-- Keyboard focus indicators, semantic controls, reduced-motion support, and touch-friendly targets
-- Text copied from the app cannot be pasted back into the request field; external clipboard text remains available
-- Analysis and saved brief data stay in the browser; no account is required. Only Brief Saathi chat uses a server endpoint, and it never receives request or brief data.
+BriefReady helps freelancers, agencies and small teams turn the words a client actually sent into a draft brief they can review together. Paste a vague request and get an editable brief that separates **Confirmed**, **Unclear**, **Missing** and **Out of scope** items, quotes the client's exact words, builds a deliverables checklist, and ranks the questions to ask the client next. The client can answer through a shareable link, and their replies are merged back into the brief with conflicts flagged.
+
+> **BriefReady drafts. You and your client decide.** It never guesses a requirement; every automatically confirmed item points back to an exact quote.
+
+## Quick Links
+
+| | |
+|---|---|
+| 🌐 **Live demo** | [tryhackme-five.vercel.app](https://tryhackme-five.vercel.app/) |
+| 💻 **Source code** | [github.com/naiya2706/TRYHACKME](https://github.com/naiya2706/TRYHACKME) |
+| 🏗️ **Architecture notes** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| 🧪 **Testing and evaluation** | [docs/TESTING.md](docs/TESTING.md) |
+| 🧭 **Responsible design** | [docs/RESPONSIBLE_DESIGN.md](docs/RESPONSIBLE_DESIGN.md) |
+| 📝 **Development log** | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) |
+| 👥 **User testing** | [docs/USER_TESTING.md](docs/USER_TESTING.md) |
+
+> **Status: working prototype.** No login or demo account is needed: open the live demo and use it directly. See [Privacy and Data Status](#privacy-and-data-status).
+
+## Table of contents
+
+- [The problem and our solution](#the-problem-and-our-solution)
+- [Why BriefReady](#why-briefready)
+- [What makes it different](#what-makes-it-different)
+- [Privacy and Data Status](#privacy-and-data-status)
+- [Key Features](#key-features)
+- [Worked example](#worked-example)
+- [Hinglish and client replies](#hinglish-and-client-replies)
+- [How it works (data flow)](#how-it-works-data-flow)
+- [Key improvements](#key-improvements)
+- [Tech Stack](#tech-stack)
+- [Feasibility and viability](#feasibility-and-viability)
+- [Measured results](#measured-results)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Available Scripts](#available-scripts)
+- [Application Workflow](#application-workflow)
+- [Cross-Device Testing](#cross-device-testing)
+- [AI and external services disclosure](#ai-and-external-services-disclosure)
+- [Screenshots](#screenshots)
+- [Project Structure](#project-structure)
+- [Security Notes](#security-notes)
+- [Team](#team)
+- [Roadmap](#roadmap)
+- [Design decisions and limitations](#design-decisions-and-limitations)
+
+## The problem and our solution
+
+| Problem today | BriefReady's answer |
+|---|---|
+| **Vague requests** — "Build a modern website quickly" hides pages, features, content, deadline and budget. | **Structured brief** — A rules engine sorts the text into Confirmed, Unclear, Missing and Out of scope, with a deliverables checklist. |
+| **Scope creep and mismatched expectations** — Estimates are built on assumptions nobody wrote down. | **Quote-backed items** — Each confirmed or unclear item carries the client's exact words and character offsets. Nothing is inferred. |
+| **No clear next step** — It is hard to know which questions matter most. | **Ranked client questions** — Missing decisions become prioritized questions with Open, Answered or Conflicting status. |
+| **Back-and-forth gets lost** — Later replies contradict earlier ones and nobody notices. | **Reply merge and conflict tracking** — Replies are matched to questions, and changed deadlines, budgets, page counts and platforms are flagged for an explicit choice. |
+| **Clients answer in chat threads** — Answers are scattered. | **Client answer link** — The client answers on a no-login web page and sends back one structured reply to merge. |
+
+## Why BriefReady
+
+Scoping a project from a one-line message usually means guessing, then discovering later that the client meant something else. Freelancers often keep this in their heads or in a messy chat thread, which makes later disagreements hard to settle.
+
+BriefReady turns that message into something both sides can review: what was clearly said (with proof), what was vague, what is missing, what the client explicitly does not want, and what to ask next. The result is a draft to confirm with the client, not a contract.
+
+## What makes it different
+
+- **Grounding Guard** — A confirmed or unclear item is accepted only if the original text sliced at its offsets equals the displayed quote exactly. Anything that fails the check is dropped.
+- **Deterministic, rule-based analysis** — No AI is used to analyze a brief. The same input always gives the same output, and it runs entirely in the browser.
+- **Out-of-scope awareness** — Negations such as "we do not need a contact form" or "admin panel nahi chahiye" stay out of the deliverables.
+- **English and Hinglish** — Vague words and negations in both are detected, with English explanations and questions.
+- **Client review links with no server** — Each share link carries the brief title and either questions or confirmed item text in the URL fragment; the original request is never included.
+- **Portable output** — PDF, DOCX, Markdown, plain text, client email and JSON backup with import and restore.
+- **Honest helper** — Brief Saathi answers questions about the app only, and politely refuses everything else.
+
+## Privacy and Data Status
+
+- Brief analysis, history, editing and document generation run **in your browser**. Briefs are saved in `localStorage` on your own device and are not uploaded anywhere.
+- The only server call is the optional **Brief Saathi** chat helper, which receives your chat messages only, never the request text or the brief. See [AI and external services disclosure](#ai-and-external-services-disclosure).
+- The example requests inside the app are written by the team for demonstration. No real client data is bundled.
+- A generated brief is a **draft**. Review and confirm every item with your client before treating it as agreed scope.
+
+## Key Features
+
+### Brief analysis
+
+- Original request shown verbatim with inline highlights for confirmed and unclear wording.
+- **Confirmed requirements** detected only when the request explicitly contains a matching phrase, each with an exact quote.
+- **Unclear wording** for subjective or open-ended terms such as "modern", "quickly", "jaldi" and "thoda simple", with an explanation and a question to ask.
+- **Missing decisions** for pages, features, content ownership, deadline, definition of done, budget, platform, design, devices, audience and maintenance.
+- **Out of scope** list for exact phrases where the client rejects a feature or page; these never become deliverables.
+- Relative deadlines ("next week") are marked unclear until the client gives a calendar date; firm budgets are separated from approximate budgets and caps.
+- Feature lists are split into individually quoted requirements.
+- Deliverables checklist, ranked client questions, and a weighted completeness score ring.
+
+### Editing and history
+
+- Editable title, notes, items, deliverables and client questions; add, delete (with undo) and move items between sections.
+- Reorder questions with drag-and-drop or move up/down controls.
+- Live analysis mode and a collapsible change log.
+- Local history of up to 20 briefs.
+
+### Client answers and conflict tracking
+
+- **Share questions** creates a compressed client-answer link (valid for 30 days).
+- The client answers on a hash-routed page with no login and copies a reply in the versioned `[BRIEFREADY-REPLY v1]` format.
+- **Merge reply** analyzes the reply together with the original; new details are labelled "From client reply" and resolved missing decisions leave the list.
+- Replies are matched to question IDs or clearly stated categories; repeated identical replies are ignored.
+- Changed deadlines, budgets, page counts and platform or device choices are flagged as **Conflicting** and shown beside the earlier quote.
+- Resolve each conflict by keeping the old value, using the new value, or marking it **To be confirmed**.
+- Answered / Open / Conflicting counts and a completeness change after every merge.
+- **Share for confirmation** creates a read-only link with the brief title and confirmed item text only; the link expires after 30 days.
+- The client can Agree or Disagree with each item and copy a versioned `[BRIEFREADY-CONFIRM v1]` response. Merging it marks agreements **Client confirmed** and disagreements **Conflicting**, including any client note.
+
+### Export and backup
+
+- Copy as Markdown, plain text, client email, or questions only.
+- Export **PDF** and **DOCX** (generated in the browser and loaded on demand), plus Markdown and JSON.
+- Import and restore a validated JSON backup between browsers.
+
+### Onboarding and helper
+
+- Once-per-session landing screen with a progress bar, a skip option, and a guided 8-step tour with a "Skip tutorial" button and replay control.
+- English, Hinglish and email-style example requests.
+- **Brief Saathi**, a chat helper for product help, with an offline local fallback.
+
+### Platform-wide
+
+- Responsive phone, tablet and desktop layouts.
+- Keyboard focus indicators, semantic controls, reduced-motion support and touch-friendly targets.
+- Safe recovery from corrupted saved data and a render-error boundary.
+- Request text is always rendered as text, never executed.
 
 ## Worked example
 
@@ -63,154 +168,273 @@ BriefReady never infers requirements: each automatically confirmed item must be 
 
 - **Confirmed:** Project type: website — quote: “website”
 - **Unclear:** “modern” (subjective visual direction) and “quickly” (no date or timeline)
-- **Missing:** Pages/screens, features, content ownership, deadline, definition of done, and other decisions not stated in the request
-- **Deliverables:** A website build plus items pending client confirmation
-- **Questions:** What pages and features are needed? Who provides content? What is the launch date and how will completion be approved?
-- **Completeness:** Low (4% for this example); both vague terms reduce the score
+- **Missing:** pages and screens, features, content ownership, deadline, definition of done and other decisions not stated
+- **Deliverables:** a website build plus items marked “To be confirmed”
+- **Questions:** What pages and features are needed? Who provides the content? What is the launch date and how will completion be approved?
 
-The “modern” and “quickly” phrases are not converted into requirements. Their exact source spans remain available as highlights and are paired with clarification prompts.
+“Modern” and “quickly” are never converted into requirements; their exact spans stay highlighted and are paired with clarification prompts.
+
+**Exclusions and approximate values**
+
+> We do not need a contact form. Launch next week. Budget around $5k.
+
+The contact form goes to **Out of scope**, “next week” and “around $5k” become **Unclear**, and none of them are confirmed.
 
 ## Hinglish and client replies
 
-For example, `Bhai ek modern website jaldi chahiye, thoda simple rakhna` flags “modern” as English unclear wording and “jaldi” / “thoda simple” as Hinglish. Hinglish findings have an English explanation and clarification question, plus a language badge.
+`Bhai ek modern website jaldi chahiye, thoda simple rakhna` flags “modern” as English unclear wording and “jaldi” and “thoda simple” as Hinglish. Each Hinglish finding has an English explanation, a clarification question and a language badge.
 
-After the client replies with `Need 5 pages and a contact form. Launch by March 20, 2027. Budget $4,000. We will provide all copy and images.`, use **Merge reply** to analyze the reply together with the original. Newly confirmed details retain exact quotes from the combined source, are labeled “From client reply,” and resolved missing decisions leave the missing list. The score change and actions are recorded in the change log.
+Hinglish exclusions work per clause: in `Admin panel nahi chahiye, website 5 pages ka chahiye, budget Rs 20,000.` only “Admin panel nahi chahiye” goes to Out of scope, while the website, 5 pages and the budget stay confirmed.
 
-## Technology
+After the client replies with `Need 5 pages and a contact form. Launch by March 20, 2027. Budget $4,000. We will provide all copy and images.`, use **Merge reply**. Newly confirmed details keep exact quotes from the combined source, are labelled “From client reply”, and the score change is recorded in the change log. If a later reply gives a different deadline or budget, it appears as **Conflicting** until you choose.
 
-- Vite 7, React 19, and strict TypeScript
-- Tailwind CSS v4 through `@tailwindcss/vite`
-- Lucide icons and Vitest
-- A reducer-based state store and localStorage persistence
+## How it works (data flow)
 
-The interface uses modern browser features where available: the View Transitions API, Popover API, `@starting-style`, scroll-driven animations, container queries, `:has()`, `light-dark()`, and `field-sizing`. Unsupported features have CSS or JavaScript fallbacks where needed; reduced-motion preferences are respected.
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│ 1  ANALYZE (in the browser)                                          │
+│    Paste request                                                     │
+│    → Rules engine: sentences, 12 categories, English + Hinglish      │
+│    → Grounding Guard keeps only exact-quote items                    │
+└───────────────────────────────┬──────────────────────────────────────┘
+                                ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ 2  REVIEW & ASK                                                      │
+│    Edit Confirmed / Unclear / Missing / Out of scope                 │
+│    → Ranked client questions + deliverables checklist                │
+│    → Share questions link (title + questions only, no request text)  │
+└───────────────────────────────┬──────────────────────────────────────┘
+                                ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ 3  MERGE & DELIVER                                                   │
+│    Client answers on the link page → structured reply                │
+│    → Merge reply, flag conflicts, you choose keep / use new / confirm│
+│    → Export PDF, DOCX, Markdown, text, email, or JSON backup         │
+└──────────────────────────────────────────────────────────────────────┘
+```
 
-The visual theme pairs warm cream and yellow with soft blue. Small background bubbles drift gently, and the custom cursor follows the same bubble motif. Both decorations are subtle and stop moving when reduced motion is enabled.
+The code path is **analyzer → store → UI → exporters**. More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Architecture
+## Key improvements
 
-The main brief flow is **analyzer → store → UI → exporters**. The deterministic analyzer produces quote-backed findings; the reducer store manages edits, merged client replies, history, and the change log; React components display and edit the brief; exporters format the current record as Markdown, plain text, email, PDF, DOCX, or JSON.
+The three major improvements in the current build:
 
-The **client-answer flow** creates a compressed URL fragment containing the brief title and question IDs, text, and priorities—not the original request. The client answers in the hash-routed page and copies a structured reply. The main app parses that reply and merges it through the same analyzer and store as pasted replies.
+1. **Deeper extraction.** Negation and out-of-scope detection (English and Hinglish, clause-level), relative dates, firm versus approximate budgets, and split feature lists, all measured on a labelled corpus (`npm run eval`).
+2. **Conflict tracking.** Question IDs with Open, Answered and Conflicting statuses, replies matched to questions, contradicting answers flagged, and an explicit resolve step with a change log.
+3. **Client answer link and export.** A no-server client answer page, PDF and DOCX export, and JSON import and restore.
 
-The **Brief Saathi flow** sends only the current chat message and recent helper-chat messages from the browser to `/api/saathi`. That Vercel Node function adds the FAQ knowledge base as its system instruction and calls the Google Gemini REST API using a server-side environment key. When the endpoint is unavailable or unconfigured, the browser uses the local FAQ matcher. Neither flow passes the brief or original request to the helper.
+Also included: a reliability pass (error boundary, corrupted-storage recovery, edge-case input tests, CI), the landing screen with guided tutorial, and the Brief Saathi helper.
 
-More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Tech Stack
 
-## Three Round 3 improvements
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, strict TypeScript, Vite 7, Tailwind CSS v4 |
+| Icons / visuals | Lucide icons, a plain-WebGL particle figure on the landing screen |
+| Analysis engine | Deterministic rules, lexicons and offset-based quote checks in TypeScript |
+| State and storage | Reducer store with validated `localStorage` persistence |
+| Client link | `fflate` compression with base64url URL fragments |
+| PDF / DOCX export | `jsPDF` and `docx`, loaded on demand |
+| Chat helper | Vercel Node function calling the Google Gemini REST API, plus a local FAQ matcher fallback |
+| Testing | Vitest (unit and corpus eval), Playwright (end-to-end), GitHub Actions CI |
+| Deployment | Vercel (static app plus one serverless function) |
 
-1. **More careful extraction and conflict review.** Try `We do not need a contact form. Launch next week. Budget around $5k.` The explicit exclusion stays out of deliverables, the relative date and approximate budget need clarification, and a conflicting later answer is shown alongside the earlier quote for an explicit choice.
-2. **A client answer loop with portable briefs.** Generate a brief, open **Copy / Export → Share questions**, answer questions on the client page, copy the structured reply, and merge it into the original app. Try the PDF/DOCX exports or download and import a JSON backup as well.
-3. **Reliability and guided use.** On a first visit, follow or skip the landing screen and tutorial. Try empty, very long, emoji, or script-like input; refresh after generating a brief; or corrupt saved local data in DevTools to see the recovery notice. The app renders request text as text rather than executing it.
+## Feasibility and viability
 
-There is no demo account because BriefReady has no login; open the app to use it directly.
+| Dimension | Summary |
+|---|---|
+| **Technical** | A browser-only rules engine with no database or backend to run. The single serverless function is optional and only powers the helper chat. |
+| **Operational** | Fits how freelancers already work: paste a message, review the draft, send questions, merge the reply. No account, setup or training needed. |
+| **Economic** | Static hosting plus one small function. Brief analysis has no per-use API cost because it makes no AI calls. |
+| **Safety and trust** | Nothing is auto-assumed: every confirmed item has an exact quote, and the app asks the user to review every item with the client. |
 
-## Team contributions
+**Key risks and mitigations**
 
-- **Naiya Panchal:** Frontend and UI
-- **Harsh Savalia:** Rule engine and Grounding Guard
-- **Khush Patel:** Testing and QA
+| Risk | Mitigation |
+|---|---|
+| Rules miss phrasing they do not know | Transparent rules, a growing labelled corpus, and unmatched topics surface as Missing questions instead of guesses. |
+| Hinglish and other languages vary a lot | Common Hinglish vague terms and negations are covered; wider coverage is on the roadmap. |
+| Data only lives in one browser | JSON export, import and restore are built in; optional sync is on the roadmap. |
+| Helper chat sends text to an external provider | It never receives the request or brief, is clearly disclosed, and has a local offline fallback. |
 
-## Getting started
+## Measured results
+
+`npm run eval` runs a **team-written** corpus of 115 labelled requests against 12 categories. It checks that every quote matches its source slice exactly, and compares the rules engine with a simple keyword-only baseline.
+
+| Metric | Rules engine | Keyword baseline |
+|---|---:|---:|
+| Precision (micro, all categories) | 100% | 80.9% |
+| Recall (micro, all categories) | 100% | 78.3% |
+| Quote-integrity failures | 0 | not applicable |
+
+> These numbers describe only this included test corpus, which the team wrote alongside the engine. They are **not** a general accuracy claim for unseen client requests.
+
+Test suite at the time of writing: **173 unit tests** and **17 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
+
+## Getting Started
 
 ### Prerequisites
 
 - Node.js 20 or newer
 - npm
 
-### Install and run
+### Installation and run
 
-```sh
+```bash
 npm ci
 npm run dev
 ```
 
+The app opens on the Vite development address shown in the terminal (usually `http://localhost:5173/`).
+
 ### Run Brief Saathi locally (optional)
 
-The Vite development server does not serve the Vercel function. To test live Gemini chat locally, create `.env.local` from `.env.example`, set `GEMINI_API_KEY` there, and run:
+The Vite dev server does not serve the Vercel function. To test live Gemini chat locally, create `.env.local` from `.env.example`, set `GEMINI_API_KEY` there, and run:
 
-```sh
+```bash
 npx vercel dev
 ```
 
-Alternatively, configure `GEMINI_API_KEY` in Vercel under **Settings → Environment Variables** for a deployment. `GEMINI_MODEL` is optional and defaults to `gemini-2.5-flash`. Never add the real key to source code or a `VITE_` variable. Without the function/key, the local FAQ matcher still responds.
+Without the function or key, the local FAQ matcher still answers.
+
+### Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Environment Variables
+
+Brief analysis needs **no** environment variables. Only the optional Brief Saathi helper uses them. Copy `.env.example` to `.env.local` for local use, or set them under **Vercel → Settings → Environment Variables**.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | Optional | Server-side key for Brief Saathi. Never put it in source code or a `VITE_` variable. |
+| `GEMINI_MODEL` | Optional | Gemini model name. Defaults to `gemini-2.5-flash`. |
+
+Never commit `.env.local` or any real key. `.gitignore` ignores `.env*` and allows only `.env.example`.
+
+## Available Scripts
+
+| Script | Description |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Type-check and build the production bundle to `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run typecheck` | Run TypeScript checking with `tsc --noEmit` |
+| `npm test` | Run all unit tests (Vitest) |
+| `npm run eval` | Run the labelled-corpus evaluation and quote-integrity checks |
+| `npm run test:e2e` | Run Playwright browser tests (install once with `npx playwright install chromium`) |
+| `npm run test:watch` | Run Vitest in watch mode |
+
+## Application Workflow
+
+1. Open the app. The landing screen loads and the guided tour offers a quick walkthrough (skip any time).
+2. Paste a client request, or pick an English, Hinglish or email-style example, then choose **Generate brief**.
+3. Review Confirmed, Unclear, Missing and Out of scope items, edit as needed, and check the deliverables checklist.
+4. Open **Copy / Export** and choose **Share questions** for open questions or **Share for confirmation** for confirmed scope.
+5. The client answers questions or agrees/disagrees with each shared item, then copies the structured reply.
+6. Paste the reply into **Client reply** and choose **Merge reply**. Confirmation responses mark agreements **Client confirmed** and disagreements **Conflicting** with the client's note.
+7. Resolve any conflicting answers: keep the old value, use the new value, or mark it to be confirmed.
+8. Export the brief as PDF, DOCX, Markdown, plain text, email or JSON, and restore a JSON backup anywhere.
+
+## Cross-Device Testing
+
+1. Generate a brief on a laptop and choose **Share questions**.
+2. Open the copied link on a phone.
+3. Answer a few questions and copy the reply.
+4. Send the reply to the laptop and merge it.
+5. Confirm that the question statuses and completeness score update, and that a contradicting answer appears as **Conflicting**.
 
 ## AI and external services disclosure
 
-The brief analysis is deterministic and rule-based and runs locally; the only AI is Brief Saathi, which uses Google Gemini through a server function and receives only the chat messages; AI coding assistants were used for drafting and review and the team reviewed everything.
+Brief analysis is deterministic and rule-based and runs locally. The only AI in the product is **Brief Saathi**, which uses Google Gemini through a server function and receives only the chat messages you type. AI coding assistants (GitHub Copilot in VS Code) were used during development. The team defined the requirements, designed the rules and the Grounding Guard, reviewed every change, wrote and ran the tests, and decided what shipped. Brief analysis itself uses no AI.
 
-Using live Brief Saathi sends the chat you type (and recent helper-chat turns) to this project's server function, which forwards those messages to Google Gemini along with the app's fixed BriefReady FAQ instruction. That instruction contains no user brief or request. The original request and generated brief are not included. This is a privacy trade-off: chat content leaves the browser and is processed by an external provider, so do not enter sensitive or confidential information. The local FAQ fallback makes no Gemini call.
+Using live Brief Saathi sends your chat message (and a few recent chat turns) to this project's server function, which forwards them to Google Gemini along with a fixed BriefReady FAQ instruction. That instruction contains no user brief or request. The original request and generated brief are never included. Chat content therefore leaves the browser, so do not enter sensitive or confidential information. The offline FAQ fallback makes no Gemini call.
 
-## Testing and evaluation
+Brief Saathi answers only questions about BriefReady. For anything else it replies exactly: *"Not a reliable question. I can only answer questions about BriefReady."*
 
-Install the project's dependencies with `npm ci`. For browser tests, install Chromium once with `npx playwright install chromium`. Run:
+## Third-party components
 
-```sh
-npm run typecheck
-npm test
-npm run eval
-npm run test:e2e
-npm run build
-```
+`src/components/ui/particle-agent.tsx` is an adapted existing component (source and licence: [FILL IN]).
 
-`npm run eval` evaluates a team-written corpus of 110 labeled requests against 12 categories. It checks quote integrity and reports precision/recall against a simple keyword-only baseline. These results describe only this test corpus and are not a general accuracy claim:
+## Screenshots
 
-| Category | Rule engine P/R | Keyword baseline P/R |
-| --- | ---: | ---: |
-| Project type | 100% / 100% | 76.7% / 76.7% |
-| Pages | 100% / 100% | 100% / 69.6% |
-| Features | 100% / 100% | 63.0% / 73.9% |
-| Content | 100% / 100% | 100% / 100% |
-| Design | 100% / 100% | 100% / 100% |
-| Deadline | 100% / 100% | 100% / 61.5% |
-| Budget | 100% / 100% | 78.6% / 84.6% |
-| Platform | 100% / 100% | 100% / 92.9% |
-| Audience | 100% / 100% | 100% / 83.3% |
-| Devices | 100% / 100% | 69.2% / 100% |
-| Definition of done | 100% / 100% | 66.7% / 66.7% |
-| Maintenance | 100% / 100% | 100% / 66.7% |
-| **Overall (micro)** | **100% / 100%** | **81.9% / 78.5%** |
+Project screenshots live in [`docs/screenshots/`](docs/screenshots/).
 
-The current suite has 161 unit tests and 12 Playwright E2E tests. See [docs/TESTING.md](docs/TESTING.md) for what they cover.
-
-## Project structure
+## Project Structure
 
 ```text
 .
 ├── api/                    Vercel server function for Brief Saathi
 ├── docs/                   Architecture and testing notes
-│   └── screenshots/        Optional project screenshots
+│   └── screenshots/        Project screenshots
 ├── e2e/                    Playwright browser journeys
 ├── public/                 Static assets
 ├── src/
 │   ├── assistant/          Saathi knowledge base, matcher, and tests
 │   ├── components/         Brief editor, answer page, menus, and UI
-│   ├── engine/             Analyzer, rules, unit tests, and labeled corpus
+│   │   └── ui/             Landing-screen particle figure
+│   ├── engine/             Analyzer, rules, lexicons, tests, labelled corpus
 │   ├── hooks/              Reducer store and localStorage helpers
 │   └── lib/                Share links, restore, clipboard, and exporters
 ├── .env.example            Safe environment-variable template
 ├── index.html              HTML shell and viewport metadata
 ├── package.json            Dependencies and npm scripts
+├── vercel.json             Build settings and security headers
 └── vite.config.ts          Vite and Vitest configuration
 ```
 
+## Security Notes
+
+- Request text is rendered as text and is never executed; script-like input is covered by tests.
+- Saved data is validated before use; invalid data is reset with an in-app notice, and render errors are contained by an error boundary.
+- The deployed app sends a strict Content-Security-Policy (`connect-src 'self'`), `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+- Client links carry the brief title and either questions or confirmed item text in the URL fragment, with a 30-day expiry and size limits. Neither link contains the original request; anyone holding a link can read its shared content.
+- The Gemini key is read only on the server. The helper endpoint validates and length-limits input, keeps a short chat history, applies a timeout, and has a best-effort per-IP rate limit.
+- The analysis engine makes no network calls. Tests mock the Gemini call and never send real requests to Google.
+
+## Team
+
+Team **PseudoCoders**
+
+| Member | Role |
+|---|---|
+| **Naiya Panchal** | Frontend and UI |
+| **Harsh Savalia** | Rule engine and Grounding Guard |
+| **Khush Patel** | Testing and QA |
+
+## Roadmap
+
+- Expand English and Hinglish rule coverage, with quote-integrity tests for every new rule.
+- Support more Indian languages and mixed-language requests.
+- Validate the rules against real, consented freelancer requests, not only the team-written corpus.
+- Improve review of successive client replies and their change history.
+- Batch export and user-controlled history backup.
+- Optional accounts for syncing briefs across devices and sharing them with a team.
+- Import a request directly from email or chat tools.
+
 ## Design decisions and limitations
 
-- **Deterministic, rule-based analysis:** the engine does not call an AI API and will not infer unstated requirements. Rule coverage is intentionally transparent and may miss phrasing it does not recognize.
-- **Language coverage:** English is the primary language. Common Hinglish vague phrases are detected, with explanations and questions in English; other Hinglish phrasing and other languages may not be recognized consistently.
-- **Browser-only storage:** briefs are saved in localStorage on the current browser and device. They are not synced, backed up, or shared automatically.
-- **Recovery and security:** invalid saved data is reset safely with an in-app notice, and render errors are contained by a reload screen. The deployed app uses same-origin security headers and system fonts. Analysis and document generation run locally; only live Brief Saathi chat contacts the app's server function and Google Gemini.
-- **Reply interpretation:** a client reply is analyzed by the same deterministic rules. It updates matching categories, but the client must still review every resulting item and quote.
-- **Conflict matching:** conflict checks are limited to detected deadline, budget, page-count, platform, and device values. They are deterministic rules, not a substitute for reviewing the quoted client statements.
-- **Draft, not contract:** clients should confirm every requirement, estimate, and decision before work begins.
+- **Deterministic, rule-based analysis:** the engine does not call an AI API and will not infer unstated requirements. Rule coverage is transparent and may miss phrasing it does not recognize.
+- **Language coverage:** English is the primary language. Common Hinglish vague phrases and negations are detected, with explanations and questions in English; other phrasing and other languages may not be recognized consistently.
+- **Browser-only storage:** briefs are saved on the current browser and device. They are not synced or backed up automatically; use JSON export for backups.
+- **No accounts:** there is no login, so there is no demo account. Anyone with a client link can read its questions.
+- **Reply interpretation:** a client reply is analyzed by the same rules. The client must still review every resulting item and quote.
+- **Conflict matching:** conflict checks cover detected deadline, budget, page-count, platform and device values. They do not replace reading the quoted statements.
+- **Evaluation scope:** the 100% corpus scores come from a team-written corpus and are not a guarantee on unseen requests.
+- **Helper chat:** Brief Saathi uses an external provider when online; the offline fallback does not.
+- **Draft, not contract:** clients should confirm every requirement, estimate and decision before work begins.
 
-## Round 3 roadmap
+---
 
-- Expand English and Hinglish rule coverage with quote-integrity tests
-- Improve review of successive client replies and their changes
-- Add batch export and user-controlled history backup
+<div align="center">
 
-## Project links
+**BriefReady drafts. You and your client decide.**
 
-- Live demo: <https://tryhackme-five.vercel.app/>
-- Repository: <https://github.com/naiya2706/TRYHACKME>
+*Team PseudoCoders · TryHackMe Hackathon *
+
+*Developed by- Harsh Savalia · Khush Patel · Naiya Panchal*
+
+</div>

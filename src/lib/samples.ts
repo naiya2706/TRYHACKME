@@ -1,4 +1,4 @@
-export type RequestSample = {
+type RequestSample = {
   label: string;
   text: string;
 };

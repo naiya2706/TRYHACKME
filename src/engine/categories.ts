@@ -8,7 +8,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 10,
     missingSummary: 'Project type is not specified (website, web app, store, etc.)',
     missingQuestion: 'What exact type of product are we building (e.g., marketing website, landing page, web app, mobile app, or online store)?',
-    pendingDeliverable: 'Project format & scope - pending client confirmation',
+    pendingDeliverable: 'Project format & scope - To be confirmed',
   },
   {
     id: 'pages',
@@ -17,7 +17,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 12,
     missingSummary: 'No page count or screen list specified',
     missingQuestion: 'Which specific pages or screens are needed in this release (e.g., Home, About, Services, Pricing, Contact)?',
-    pendingDeliverable: 'Page / screen list - pending client confirmation',
+    pendingDeliverable: 'Page / screen list - To be confirmed',
   },
   {
     id: 'features',
@@ -26,7 +26,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 12,
     missingSummary: 'No functional features or integrations specified',
     missingQuestion: 'What specific features or user interactions are required (e.g., contact form, booking, login, payments, CMS, search)?',
-    pendingDeliverable: 'Feature specifications - pending client confirmation',
+    pendingDeliverable: 'Feature specifications - To be confirmed',
   },
   {
     id: 'content',
@@ -35,7 +35,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 10,
     missingSummary: 'Content ownership (text, images, logo) is not defined',
     missingQuestion: 'Who will provide the written copy, photos, videos, and brand assets, and when will they be ready?',
-    pendingDeliverable: 'Copy & media content responsibility - pending client confirmation',
+    pendingDeliverable: 'Copy & media content responsibility - To be confirmed',
   },
   {
     id: 'deadline',
@@ -44,7 +44,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 12,
     missingSummary: 'No target launch date or milestone schedule given',
     missingQuestion: 'What is the target launch date, and are there any hard deadlines or interim milestones?',
-    pendingDeliverable: 'Project schedule & launch date - pending client confirmation',
+    pendingDeliverable: 'Project schedule & launch date - To be confirmed',
   },
   {
     id: 'definition_of_done',
@@ -53,7 +53,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 10,
     missingSummary: 'Acceptance criteria, revisions, and handover expectations are missing',
     missingQuestion: 'How will we define project completion (e.g., number of revision rounds, staging sign-off, live deployment, source handover)?',
-    pendingDeliverable: 'Acceptance criteria & handover terms - pending client confirmation',
+    pendingDeliverable: 'Acceptance criteria & handover terms - To be confirmed',
   },
   {
     id: 'budget',
@@ -62,7 +62,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 9,
     missingSummary: 'No budget range or spending cap stated',
     missingQuestion: 'What is your target budget range or cap for this project?',
-    pendingDeliverable: 'Approved budget & payment schedule - pending client confirmation',
+    pendingDeliverable: 'Approved budget & payment schedule - To be confirmed',
   },
   {
     id: 'platform',
@@ -71,7 +71,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 7,
     missingSummary: 'Preferred platform, tech stack, domain, or hosting not specified',
     missingQuestion: 'Do you have a preferred platform or tech stack (e.g., WordPress, Shopify, Webflow, React), and do you already have a domain and hosting?',
-    pendingDeliverable: 'Platform, domain & hosting setup - pending client confirmation',
+    pendingDeliverable: 'Platform, domain & hosting setup - To be confirmed',
   },
   {
     id: 'design',
@@ -80,7 +80,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 7,
     missingSummary: 'No brand assets, style guide, or visual direction provided',
     missingQuestion: 'Do you already have a logo, brand colors, style guide, or design mockups, or does visual design need to be created from scratch?',
-    pendingDeliverable: 'Visual direction & brand assets - pending client confirmation',
+    pendingDeliverable: 'Visual direction & brand assets - To be confirmed',
   },
   {
     id: 'devices',
@@ -89,7 +89,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 4,
     missingSummary: 'Target devices and screen sizes are not explicitly listed',
     missingQuestion: 'Which devices and viewports need first-class support (desktop, tablet, mobile phones, iOS/Android)?',
-    pendingDeliverable: 'Supported device & browser matrix - pending client confirmation',
+    pendingDeliverable: 'Supported device & browser matrix - To be confirmed',
   },
   {
     id: 'audience',
@@ -98,7 +98,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 4,
     missingSummary: 'Target users or customer segment not described',
     missingQuestion: 'Who is the primary target audience, and what action should they take when using the product?',
-    pendingDeliverable: 'Target audience & user goals - pending client confirmation',
+    pendingDeliverable: 'Target audience & user goals - To be confirmed',
   },
   {
     id: 'maintenance',
@@ -107,7 +107,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     weight: 3,
     missingSummary: 'Post-launch maintenance and ongoing support expectations are unstated',
     missingQuestion: 'Do you need ongoing maintenance, updates, or post-launch support after handover?',
-    pendingDeliverable: 'Post-launch maintenance plan - pending client confirmation',
+    pendingDeliverable: 'Post-launch maintenance plan - To be confirmed',
   },
 ];
 

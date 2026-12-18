@@ -33,7 +33,8 @@ export function AnswerPage() {
 
   if (!initial.payload) {
     return (
-      <main className="app-shell min-h-dvh flex items-center justify-center px-4">
+      <main id="main-content" tabIndex={-1} className="app-shell min-h-dvh flex items-center justify-center px-4">
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <section className="glass-panel max-w-lg w-full p-6 text-center space-y-4">
           <h1 className="text-xl font-bold text-[var(--text-primary)]">Answer link unavailable</h1>
           <p className="text-sm text-[var(--text-secondary)]">{initial.error}</p>
@@ -68,7 +69,8 @@ export function AnswerPage() {
   };
 
   return (
-    <main className="app-shell min-h-dvh px-4 py-6 sm:px-6">
+    <main id="main-content" tabIndex={-1} className="app-shell min-h-dvh px-4 py-6 sm:px-6">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="mx-auto max-w-3xl space-y-5">
         <header className="glass-panel p-5">
           <p className="text-xs font-semibold text-[var(--accent-fg)]">BriefReady client reply</p>

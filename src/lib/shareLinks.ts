@@ -13,15 +13,22 @@ export type SharePayload = {
   questions: SharedQuestion[];
 };
 
-export const MAX_SHARE_LENGTH = 12_000;
+export type SharedConfirmedItem = {
+  id: string;
+  text: string;
+};
 
-export function encodeSharePayload(title: string, questions: SharedQuestion[]): string {
-  const payload: SharePayload = {
-    v: 1,
-    exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
-    title,
-    questions,
-  };
+export type ConfirmationSharePayload = {
+  v: 1;
+  exp: number;
+  title: string;
+  items: SharedConfirmedItem[];
+};
+
+export const MAX_SHARE_LENGTH = 12_000;
+const SHARE_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
+
+function encodePayload(payload: SharePayload | ConfirmationSharePayload): string {
   const compressed = deflateSync(strToU8(JSON.stringify(payload)), { level: 9 });
   let binary = '';
   for (const byte of compressed) binary += String.fromCharCode(byte);
@@ -30,12 +37,12 @@ export function encodeSharePayload(title: string, questions: SharedQuestion[]): 
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-export function decodeSharePayload(encoded: string): SharePayload {
+function decodePayload(encoded: string): unknown {
   if (!encoded || encoded.length > MAX_SHARE_LENGTH) {
-    throw new Error('This answer link is too long or incomplete.');
+    throw new Error('This share link is too long or incomplete.');
   }
   if (!/^[A-Za-z0-9_-]+$/.test(encoded)) {
-    throw new Error('This answer link is malformed.');
+    throw new Error('This share link is malformed.');
   }
   try {
     const padded = encoded.replace(/-/g, '+').replace(/_/g, '/').padEnd(
@@ -46,32 +53,120 @@ export function decodeSharePayload(encoded: string): SharePayload {
     const binary = atob(padded);
     const compressed = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     const json = strFromU8(inflateSync(compressed));
-    const payload = JSON.parse(json) as Partial<SharePayload>;
-    if (
-      payload.v !== 1 ||
-      typeof payload.title !== 'string' ||
-      !Array.isArray(payload.questions) ||
-      typeof payload.exp !== 'number' ||
-      payload.exp < Date.now()
-    ) {
-      throw new Error('This answer link is invalid or has expired.');
-    }
-    if (
-      payload.questions.length > 200 ||
-      payload.questions.some(
-        (question) =>
-          !question ||
-          typeof question.id !== 'string' ||
-          typeof question.text !== 'string'
-      )
-    ) {
-      throw new Error('This answer link is malformed.');
-    }
-    return payload as SharePayload;
+    return JSON.parse(json) as unknown;
   } catch (error) {
-    if (error instanceof Error && /expired|invalid|malformed|too long/i.test(error.message)) {
+    if (error instanceof Error && /invalid|malformed|too long|expired/i.test(error.message)) {
       throw error;
     }
-    throw new Error('This answer link could not be opened.');
+    throw new Error('This share link could not be opened.');
   }
+}
+
+function isUnexpiredVersionedPayload(
+  payload: unknown
+): payload is Record<string, unknown> & { v: 1; exp: number; title: string } {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  const record = payload as Record<string, unknown>;
+  return (
+    record.v === 1 &&
+    typeof record.title === 'string' &&
+    typeof record.exp === 'number' &&
+    record.exp >= Date.now()
+  );
+}
+
+export function encodeSharePayload(title: string, questions: SharedQuestion[]): string {
+  const payload: SharePayload = {
+    v: 1,
+    exp: Date.now() + SHARE_EXPIRY_MS,
+    title,
+    questions,
+  };
+  return encodePayload(payload);
+}
+
+export function decodeSharePayload(encoded: string): SharePayload {
+  const payload = decodePayload(encoded);
+  if (
+    !isUnexpiredVersionedPayload(payload) ||
+    !Array.isArray(payload.questions)
+  ) {
+    throw new Error('This answer link is invalid or has expired.');
+  }
+  if (
+    payload.questions.length > 200 ||
+    payload.questions.some(
+      (question) =>
+        !question ||
+        typeof question !== 'object' ||
+        typeof (question as SharedQuestion).id !== 'string' ||
+        typeof (question as SharedQuestion).text !== 'string'
+    )
+  ) {
+    throw new Error('This answer link is malformed.');
+  }
+  return payload as unknown as SharePayload;
+}
+
+export function encodeConfirmationPayload(
+  title: string,
+  items: SharedConfirmedItem[]
+): string {
+  if (
+    !title.trim() ||
+    title.length > 120 ||
+    items.length === 0 ||
+    items.length > 200 ||
+    items.some(
+      (item) =>
+        !item.id ||
+        item.id.length > 200 ||
+        !item.text.trim() ||
+        item.text.length > 2_000
+    ) ||
+    new Set(items.map((item) => item.id)).size !== items.length
+  ) {
+    throw new Error('This confirmation link contains invalid brief items.');
+  }
+  const encoded = encodePayload({
+    v: 1,
+    exp: Date.now() + SHARE_EXPIRY_MS,
+    title,
+    items,
+  });
+  if (encoded.length > MAX_SHARE_LENGTH) {
+    throw new Error('This confirmation link is too large to share safely.');
+  }
+  return encoded;
+}
+
+export function decodeConfirmationPayload(encoded: string): ConfirmationSharePayload {
+  const payload = decodePayload(encoded);
+  if (
+    !isUnexpiredVersionedPayload(payload) ||
+    !Array.isArray(payload.items)
+  ) {
+    throw new Error('This confirmation link is invalid or has expired.');
+  }
+  if (
+    payload.title.length > 120 ||
+    payload.items.length === 0 ||
+    payload.items.length > 200 ||
+    payload.items.some(
+      (item) =>
+        !item ||
+        typeof item !== 'object' ||
+        typeof (item as SharedConfirmedItem).id !== 'string' ||
+        !(item as SharedConfirmedItem).id ||
+        (item as SharedConfirmedItem).id.length > 200 ||
+        typeof (item as SharedConfirmedItem).text !== 'string' ||
+        !(item as SharedConfirmedItem).text.trim() ||
+        (item as SharedConfirmedItem).text.length > 2_000
+    ) ||
+    new Set(payload.items.map((item) => (item as SharedConfirmedItem).id)).size !==
+      payload.items.length
+  ) {
+    throw new Error('This confirmation link is malformed.');
+  }
+  return payload as unknown as ConfirmationSharePayload;
 }

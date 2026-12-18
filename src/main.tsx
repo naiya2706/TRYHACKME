@@ -2,6 +2,7 @@ import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AnswerPage } from './components/AnswerPage';
+import { ConfirmationPage } from './components/ConfirmationPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './components/LandingPage';
 import './index.css';
@@ -27,6 +28,7 @@ function Root() {
   }, []);
 
   if (hash.startsWith('#/answer')) return <AnswerPage key={hash} />;
+  if (hash.startsWith('#/confirm')) return <ConfirmationPage key={hash} />;
   if (showLanding) return <LandingPage onComplete={completeLanding} />;
   return <App />;
 }

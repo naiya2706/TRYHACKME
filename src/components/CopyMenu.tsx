@@ -15,7 +15,11 @@ import { createPortal } from 'react-dom';
 import type { BriefRecord } from '../hooks/useBriefStore';
 import { exportBriefDocx, exportBriefPdf } from '../lib/documentExports';
 import { serializeBriefBackup, validateBriefBackup } from '../lib/restore';
-import { encodeSharePayload, MAX_SHARE_LENGTH } from '../lib/shareLinks';
+import {
+  encodeConfirmationPayload,
+  encodeSharePayload,
+  MAX_SHARE_LENGTH,
+} from '../lib/shareLinks';
 import {
   copyToClipboard,
   downloadFile,
@@ -167,6 +171,38 @@ export function CopyMenu({ brief, onCopied, onRestore }: CopyMenuProps) {
       >
         <Link className="w-3.5 h-3.5 text-[var(--accent-fg)]" aria-hidden="true" />
         <span>Share questions</span>
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={async () => {
+          setOpen(false);
+          try {
+            const items = brief.confirmed.map((item) => ({
+              id: item.id,
+              text: item.text,
+            }));
+            const encoded = encodeConfirmationPayload(brief.title, items);
+            const url = `${window.location.origin}${window.location.pathname}#/confirm?d=${encoded}`;
+            if (url.length > MAX_SHARE_LENGTH) {
+              onCopied('Confirmation link is too long to share safely.');
+              return;
+            }
+            await handleCopy(url, 'Copied client confirmation link ✓');
+          } catch (error) {
+            onCopied(
+              error instanceof Error
+                ? error.message
+                : 'Could not create the client confirmation link.'
+            );
+          }
+        }}
+        data-tour="share-confirmation"
+        className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+      >
+        <Check className="w-3.5 h-3.5 text-[var(--green-fg)]" aria-hidden="true" />
+        <span>Share for confirmation</span>
       </button>
 
       <div className="my-1 border-t" style={{ borderColor: 'var(--border-glass)' }} />

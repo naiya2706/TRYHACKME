@@ -28,11 +28,15 @@ type BriefViewProps = {
   brief: BriefRecord | null;
   onUpdateTitle: (title: string) => void;
   onUpdateNotes: (notes: string) => void;
-  onMergeReply: (reply: string) => void;
+  onMergeReply: (reply: string) => boolean;
   onRestore: (brief: BriefRecord) => void;
   onResolveConflict: (
     id: string,
     resolution: Exclude<ConflictStatus, 'conflicting'>
+  ) => void;
+  onResolveClientConfirmation: (
+    id: string,
+    resolution: 'keep' | 'remove' | 'to-be-confirmed'
   ) => void;
   onEditConfirmed: (id: string, text: string) => void;
   onEditUnclear: (id: string, text: string) => void;
@@ -85,6 +89,7 @@ export function BriefView({
   onMergeReply,
   onRestore,
   onResolveConflict,
+  onResolveClientConfirmation,
   onEditConfirmed,
   onEditUnclear,
   onEditMissing,
@@ -211,6 +216,11 @@ export function BriefView({
   const latestReplyChange = [...(brief.changeLog ?? [])]
     .reverse()
     .find((entry) => entry.action === 'reply merged');
+  const confirmationConflicts = brief.confirmed.filter(
+    (item) =>
+      item.clientConfirmationStatus === 'conflicting' ||
+      item.clientConfirmationStatus === 'to-be-confirmed'
+  );
   const answeredQuestionCount = brief.questions.filter(
     (question) => question.status === 'answered'
   ).length;
@@ -374,7 +384,37 @@ export function BriefView({
                     From client reply
                   </span>
                 )}
+                {item.clientConfirmationStatus === 'confirmed' && (
+                  <span
+                    className="app-ui rounded-full px-2 py-0.5 font-semibold"
+                    style={{ background: 'var(--green-bg)', color: 'var(--green-fg)' }}
+                  >
+                    Client confirmed
+                  </span>
+                )}
+                {item.clientConfirmationStatus === 'conflicting' && (
+                  <span className="app-ui rounded-full px-2 py-0.5 font-semibold" style={{ background: 'var(--rose-bg)', color: 'var(--rose-fg)' }}>
+                    Conflicting
+                  </span>
+                )}
+                {item.clientConfirmationStatus === 'to-be-confirmed' && (
+                  <span className="app-ui rounded-full px-2 py-0.5 font-semibold" style={{ background: 'var(--rose-bg)', color: 'var(--rose-fg)' }}>
+                    To be confirmed
+                  </span>
+                )}
+                {item.clientConfirmationStatus === 'kept' && (
+                  <span className="app-ui rounded-full px-2 py-0.5 font-semibold" style={{ background: 'var(--amber-bg)', color: 'var(--amber-fg)' }}>
+                    Client disagreed — kept
+                  </span>
+                )}
               </div>
+              {item.clientNote &&
+                item.clientConfirmationStatus !== 'conflicting' &&
+                item.clientConfirmationStatus !== 'to-be-confirmed' && (
+                <p className="mt-2 break-words text-xs text-[var(--text-secondary)]">
+                  Client note: {item.clientNote}
+                </p>
+              )}
             </EditableItem>
           ))}
         </div>
@@ -727,7 +767,7 @@ export function BriefView({
       {brief.conflicts.some(
         (conflict) =>
           conflict.status === 'conflicting' || conflict.status === 'to-be-confirmed'
-      ) && (
+      ) || confirmationConflicts.length > 0 ? (
         <section
           aria-labelledby="conflicts-heading"
           className="glass-card p-4 sm:p-5 space-y-3"
@@ -792,8 +832,53 @@ export function BriefView({
                 </div>
               </div>
             ))}
+          {confirmationConflicts.map((item) => (
+            <div key={`confirmation-${item.id}`} className="rounded-xl border p-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {CATEGORY_MAP[item.category]?.label ?? item.category}
+                </p>
+                {item.clientConfirmationStatus === 'to-be-confirmed' && (
+                  <span className="text-xs font-semibold text-[var(--rose-fg)]">
+                    To be confirmed
+                  </span>
+                )}
+              </div>
+              <blockquote className="rounded-lg p-3 text-sm text-[var(--text-primary)]" style={{ background: 'var(--bg-subtle)' }}>
+                <span className="block text-xs font-semibold text-[var(--text-muted)]">Previously confirmed item</span>
+                “{item.text}”
+              </blockquote>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Client note: {item.clientNote || 'No note provided.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onResolveClientConfirmation(item.id, 'keep')}
+                  className="rounded-full border px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+                >
+                  Keep item
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onResolveClientConfirmation(item.id, 'remove')}
+                  className="btn-accent rounded-full px-3 py-2 text-sm font-semibold"
+                >
+                  Remove item
+                </button>
+                <button
+                  type="button"
+                  disabled={item.clientConfirmationStatus === 'to-be-confirmed'}
+                  onClick={() => onResolveClientConfirmation(item.id, 'to-be-confirmed')}
+                  className="rounded-full border px-3 py-2 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-50"
+                >
+                  Mark To be confirmed
+                </button>
+              </div>
+            </div>
+          ))}
         </section>
-      )}
+      ) : null}
 
       <Section
         id="section-notes"
@@ -852,8 +937,7 @@ export function BriefView({
               data-tour="merge-reply"
               disabled={!replyDraft.trim()}
               onClick={() => {
-                onMergeReply(replyDraft);
-                setReplyDraft('');
+                if (onMergeReply(replyDraft)) setReplyDraft('');
               }}
               className="btn-accent rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed"
             >

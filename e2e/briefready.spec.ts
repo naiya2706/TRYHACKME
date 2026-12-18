@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { decodeConfirmationPayload } from '../src/lib/shareLinks';
 
 let externalRequests: string[];
 let pageErrors: string[];
@@ -100,6 +101,65 @@ test('shares questions, collects client answers, and merges the reply', async ({
   await page.getByRole('button', { name: 'Merge reply' }).click();
   await expect(page.getByText('From client reply', { exact: true }).first()).toBeVisible();
   await expect(page.locator('blockquote').first()).toContainText('Need 5 pages');
+});
+
+test('shares confirmed items, records client choices, copies confirmation, and merges it', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const originalRequest =
+    'Build a 5 page marketing website with a contact form. SECRET-ORIGINAL-REQUEST';
+  await page.getByRole('textbox', { name: 'Client project request' }).fill(originalRequest);
+  await page.getByRole('button', { name: 'Generate brief' }).click();
+  await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
+  await page.locator('h2 button').click();
+  await page.getByRole('textbox', { name: 'Project title' }).fill('Website scope');
+  await page.getByRole('textbox', { name: 'Project title' }).press('Enter');
+
+  await page.getByRole('button', { name: 'More copy and export options' }).click();
+  await page.getByRole('menuitem', { name: 'Share for confirmation' }).click();
+  await expect(page.getByRole('status')).toContainText('Copied client confirmation link');
+  const confirmationUrl = await page.evaluate(() => navigator.clipboard.readText());
+  expect(confirmationUrl).toContain('#/confirm?d=');
+  const encoded = new URL(confirmationUrl).hash.split('=')[1];
+  const shared = decodeConfirmationPayload(encoded);
+  expect(shared.title).toBe('Website scope');
+  expect(JSON.stringify(shared)).not.toContain('SECRET-ORIGINAL-REQUEST');
+  expect(shared.items.length).toBeGreaterThanOrEqual(2);
+
+  await page.goto(confirmationUrl);
+  await expect(page.getByRole('heading', { name: 'Website scope' })).toBeVisible();
+  await expect(page.getByText('SECRET-ORIGINAL-REQUEST')).toHaveCount(0);
+  const confirmationItems = page.locator('fieldset');
+  const itemCount = await confirmationItems.count();
+  await confirmationItems.nth(0).getByRole('radio', { name: 'Agree', exact: true }).check();
+  await confirmationItems.nth(1).getByRole('radio', { name: 'Disagree', exact: true }).check();
+  await confirmationItems.nth(1).getByLabel('Optional note').fill('Please remove this from scope.');
+  for (let index = 2; index < itemCount; index += 1) {
+    await confirmationItems.nth(index).getByRole('radio', { name: 'Agree', exact: true }).check();
+  }
+  await page.getByRole('button', { name: 'Copy my confirmation' }).click();
+  await expect(page.getByRole('button', { name: /Confirmation copied/ })).toBeVisible();
+  const confirmation = await page.evaluate(() => navigator.clipboard.readText());
+  expect(confirmation).toContain('[BRIEFREADY-CONFIRM v1]');
+
+  await page.goto(baseURL!);
+  await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Paste the client’s reply to update this brief' }).fill(
+    confirmation
+  );
+  await page.getByRole('button', { name: 'Merge reply' }).click();
+  await expect(page.getByText('Client confirmed', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Conflicting', { exact: true })).toBeVisible();
+  await expect(page.getByText('Client note: Please remove this from scope.')).toBeVisible();
+  await page.getByText(/Change log/).click();
+  await expect(page.getByText(/Client agreed with/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Client confirmed', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Conflicting', { exact: true })).toBeVisible();
+  await expect(page.getByText('Client note: Please remove this from scope.')).toBeVisible();
 });
 
 test('exports a backup and imports it to restore the brief', async ({ page }, testInfo) => {

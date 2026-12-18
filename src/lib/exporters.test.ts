@@ -36,6 +36,28 @@ describe('brief exporters', () => {
     expect(plainText).toContain('NOTES\nConfirm the image license with the client.');
   });
 
+  it('uses the exact confirmation wording for pending checklist items', () => {
+    const pending = {
+      ...brief,
+      deliverables: [
+        {
+          ...brief.deliverables[0],
+          text: 'Design system - To be confirmed',
+          source: 'pending' as const,
+        },
+      ],
+    };
+
+    expect(toMarkdown(pending)).toContain(
+      '- [ ] Design system - To be confirmed'
+    );
+    expect(toMarkdown(pending)).not.toContain('pending confirmation');
+    expect(toPlainText(pending)).toContain(
+      '[ ] Design system - To be confirmed'
+    );
+    expect(toPlainText(pending)).not.toContain('pending confirmation');
+  });
+
   it('creates a client email with all current questions', () => {
     const email = toClientEmail(brief);
 

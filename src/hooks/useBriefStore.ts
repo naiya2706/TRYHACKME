@@ -2,6 +2,10 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { analyzeRequest } from '../engine/analyzer';
 import { CATEGORY_LIST, CATEGORY_MAP } from '../engine/categories';
 import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
+import {
+  isClientConfirmationReply,
+  parseClientConfirmation,
+} from '../lib/replyFormat';
 import type {
   Brief,
   BriefConflict,
@@ -18,7 +22,7 @@ import type {
   Span,
   UnclearItem,
 } from '../engine/types';
-import { readValidatedStorage, writeStorage } from './useLocalStorage';
+import { readValidatedStorage, writeStorage } from '../lib/storage';
 
 export type BriefRecord = Brief & {
   id: string;
@@ -98,6 +102,11 @@ function isValidPersistedBrief(value: unknown): value is BriefRecord {
         isString(item.id) &&
         isString(item.text) &&
         isString(item.category) &&
+        (item.clientConfirmationStatus === undefined ||
+          ['confirmed', 'conflicting', 'kept', 'to-be-confirmed'].includes(
+            String(item.clientConfirmationStatus)
+          )) &&
+        (item.clientNote === undefined || isString(item.clientNote)) &&
         (item.quote === undefined
           ? !requireQuote
           : isValidSpan(item.quote, value.original as string))
@@ -243,6 +252,11 @@ export type Action =
   | { type: 'GENERATE'; text: string; title?: string; reuseActiveId?: boolean; transient?: boolean }
   | { type: 'MERGE_CLIENT_REPLY'; reply: string }
   | { type: 'RESOLVE_CONFLICT'; id: string; resolution: Exclude<ConflictStatus, 'conflicting'> }
+  | {
+      type: 'RESOLVE_CLIENT_CONFIRMATION';
+      id: string;
+      resolution: 'keep' | 'remove' | 'to-be-confirmed';
+    }
   | { type: 'SET_LIVE_MODE'; enabled: boolean }
   | { type: 'UPDATE_TITLE'; title: string }
   | { type: 'UPDATE_NOTES'; notes: string }
@@ -405,6 +419,46 @@ function readStructuredAnswers(reply: string, replyStart: number): Map<string, S
 
 export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRecord {
   if (!replyText.trim()) return brief;
+  if (isClientConfirmationReply(replyText)) {
+    const responses = parseClientConfirmation(replyText);
+    if (!responses) return brief;
+    const responsesById = new Map(responses.map((response) => [response.id, response]));
+    let agreedCount = 0;
+    let disagreedCount = 0;
+    let changed = false;
+    const confirmed = brief.confirmed.map((item) => {
+      const response = responsesById.get(item.id);
+      if (!response) return item;
+      if (response.decision === 'agree') agreedCount += 1;
+      else disagreedCount += 1;
+      const status: Item['clientConfirmationStatus'] =
+        response.decision === 'agree' ? 'confirmed' : 'conflicting';
+      const note = response.decision === 'disagree' ? response.note.trim() || undefined : undefined;
+      if (
+        item.clientConfirmationStatus === status &&
+        item.clientNote === note
+      ) {
+        return item;
+      }
+      changed = true;
+      return {
+        ...item,
+        clientConfirmationStatus: status,
+        clientNote: note,
+      };
+    });
+    if (!changed) return brief;
+    const detail = `Client agreed with ${agreedCount} item(s) and disagreed with ${disagreedCount} item(s).`;
+    return {
+      ...brief,
+      confirmed,
+      updatedAt: new Date().toISOString(),
+      changeLog: [
+        ...(brief.changeLog ?? []),
+        createChange('client confirmation merged', detail),
+      ],
+    };
+  }
   if ((brief.replySpans ?? []).some((span) => span.text === replyText)) return brief;
 
   const replyStart = brief.original.length + CLIENT_REPLY_SEPARATOR.length;
@@ -430,6 +484,8 @@ export function mergeClientReply(brief: BriefRecord, replyText: string): BriefRe
       id: previous?.id ?? item.id,
       text: previous?.edited ? previous.text : item.text,
       edited: previous?.edited,
+      clientConfirmationStatus: previous?.clientConfirmationStatus,
+      clientNote: previous?.clientNote,
       fromClientReply:
         clientReplyContainsQuote(item.quote, replySpans) || previous?.fromClientReply,
     };
@@ -749,6 +805,40 @@ export function reducer(state: StoreState, action: Action): StoreState {
       return commitActive(
         state,
         { ...state.activeBrief, confirmed, conflicts, questions },
+        createChange('conflict resolved', detail)
+      );
+    }
+
+    case 'RESOLVE_CLIENT_CONFIRMATION': {
+      if (!state.activeBrief) return state;
+      const item = state.activeBrief.confirmed.find(
+        (confirmed) =>
+          confirmed.id === action.id &&
+          (confirmed.clientConfirmationStatus === 'conflicting' ||
+            confirmed.clientConfirmationStatus === 'to-be-confirmed')
+      );
+      if (!item) return state;
+      const confirmed =
+        action.resolution === 'remove'
+          ? state.activeBrief.confirmed.filter((confirmed) => confirmed.id !== item.id)
+          : state.activeBrief.confirmed.map((confirmed) =>
+              confirmed.id === item.id
+                ? {
+                    ...confirmed,
+                    clientConfirmationStatus:
+                      action.resolution === 'keep' ? 'kept' as const : 'to-be-confirmed' as const,
+                  }
+                : confirmed
+            );
+      const detail =
+        action.resolution === 'remove'
+          ? `Removed "${item.text}" from the confirmed brief after client disagreement.`
+          : action.resolution === 'keep'
+            ? `Kept "${item.text}" in the brief after client disagreement.`
+            : `Marked "${item.text}" for further confirmation.`;
+      return commitActive(
+        state,
+        { ...state.activeBrief, confirmed },
         createChange('conflict resolved', detail)
       );
     }
@@ -1246,7 +1336,7 @@ function initState(): StoreState {
   };
 }
 
-export function runWithViewTransition(fn: () => void): void {
+function runWithViewTransition(fn: () => void): void {
   const reducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

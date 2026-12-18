@@ -9,7 +9,7 @@ npm ci
 npx playwright install chromium
 ```
 
-The Chromium install is needed for Playwright E2E tests. Run the checks from the repository root:
+Run all checks from the repository root:
 
 ```sh
 npm run typecheck
@@ -19,40 +19,79 @@ npm run test:e2e
 npm run build
 ```
 
-`npm run test:e2e` uses Playwright and the config builds and serves the production bundle through Vite Preview. The end-to-end tests cover brief creation and refresh, client reply merge/conflict resolution, share-answer-merge, PDF/DOCX/Markdown/JSON export and restore, Saathi success with a mocked same-origin endpoint, Saathi's offline fallback, storage recovery, long/script-like/non-English input, landing behavior, and the tutorial.
+`npm run test:e2e` builds the app, serves it with Vite Preview and drives it in Chromium.
 
-The Saathi unit tests mock `fetch`; they check success, refusal, upstream failure, invalid method, missing key, message bounds, history trimming, timeout, and rate limiting. No test sends a request to Google Gemini. The Saathi E2E test intercepts `/api/saathi` and verifies that the request body contains only `message` and chat `history`.
+## Current counts
+
+| Check | Count |
+|---|---:|
+| Unit test files | 12 |
+| Unit tests (Vitest) | 173 |
+| End-to-end tests (Playwright) | 17 |
+| Labelled corpus requests | 115 |
+
+Counts change as tests are added. Run the commands above for current numbers.
+
+## What the unit tests cover
+
+- Analyzer rules: project type, pages, features, content, design, deadline, budget, platform, audience, devices, definition of done, maintenance, negation and Out of scope, relative dates, approximate budgets, and English and Hinglish vague terms.
+- Grounding Guard: every confirmed, unclear and out-of-scope quote equals its source slice.
+- Store: generate, edit, merge, conflict resolution, history limits, undo, and corrupted-storage recovery.
+- Share links, reply format, backup restore and validation, exports, clipboard, and onboarding flags.
+- Brief Saathi: the matcher, and the server function with a mocked `fetch` (success, refusal, upstream failure, wrong method, missing key, message bounds, history trimming, timeout, rate limit).
+
+No test sends a request to Google Gemini.
+
+## What the end-to-end tests cover
+
+- Generating a quote-grounded brief and refreshing the page.
+- Narrow mobile layout of question metadata.
+- Merging a conflicting reply and resolving it explicitly.
+- Share link, client answer page, copy reply, and merge.
+- Backup export and import restore.
+- Brief Saathi with a mocked endpoint (request body holds chat data only) and the offline fallback.
+- Corrupted storage, empty, very long, emoji and script-like input, repeated actions and refresh.
+- Landing screen: keyboard skip, progress bar and mobile layout, automatic open, layout on short screens.
+- Guided tour: all eight steps, finish, skipping with Escape, and the stored done flag.
+- The tests also assert that the app makes no external requests other than the helper endpoint.
 
 ## Corpus evaluation
 
-`npm run eval` runs the 100-request labeled corpus in `src/engine/corpus/requests.json`. The test checks exact source slices for confirmed, unclear, and out-of-scope quotes, measures category precision/recall, asserts at least 95% precision and recall overall and per category, and compares the rules engine with a simple keyword-only baseline.
+`npm run eval` runs the labelled corpus in `src/engine/corpus/requests.json`. It checks exact quote slices for confirmed, unclear and out-of-scope items, measures precision and recall per category, requires at least 95% for each, and compares the rules engine with a keyword-only baseline.
 
-Results from the currently committed corpus and analyzer:
+| Category | True positives | False positives | False negatives |
+|---|---:|---:|---:|
+| Project type | 34 | 0 | 0 |
+| Pages | 25 | 0 | 0 |
+| Features | 24 | 0 | 0 |
+| Content | 4 | 0 | 0 |
+| Design | 3 | 0 | 0 |
+| Deadline | 14 | 0 | 0 |
+| Budget | 16 | 0 | 0 |
+| Platform | 15 | 0 | 0 |
+| Audience | 6 | 0 | 0 |
+| Devices | 10 | 0 | 0 |
+| Definition of done | 3 | 0 | 0 |
+| Maintenance | 3 | 0 | 0 |
+| **Overall** | **157** | **0** | **0** |
 
-| Category | Rule engine precision | Rule engine recall | Keyword baseline precision | Keyword baseline recall |
-| --- | ---: | ---: | ---: | ---: |
-| Project type | 100% | 100% | 92.6% | 67.6% |
-| Pages | 100% | 100% | 100% | 69.6% |
-| Features | 100% | 100% | 81.0% | 73.9% |
-| Content | 100% | 100% | 100% | 100% |
-| Design | 100% | 100% | 100% | 100% |
-| Deadline | 100% | 100% | 100% | 61.5% |
-| Budget | 100% | 100% | 78.6% | 84.6% |
-| Platform | 100% | 100% | 100% | 92.9% |
-| Audience | 100% | 100% | 100% | 83.3% |
-| Devices | 100% | 100% | 69.2% | 100% |
-| Definition of done | 100% | 100% | 66.7% | 66.7% |
-| Maintenance | 100% | 100% | 100% | 66.7% |
-| **Overall (micro)** | **100%** | **100%** | **89.1%** | **76.2%** |
+| Metric (micro, all categories) | Rules engine | Keyword baseline |
+|---|---:|---:|
+| Precision | 100% | 80.9% |
+| Recall | 100% | 78.3% |
 
-These are measured results for this included corpus only. The perfect engine score means there were no category-level false positives or false negatives on these 100 labeled examples; it is not a guarantee of accuracy on unseen client requests.
+**How to read this:** the corpus was written by the team while building the engine, so these scores are optimistic. They show the rules do what the team intended and beat a naive keyword approach. They are not a measure of accuracy on unseen client requests.
 
-## Latest verified counts
+### Unseen requests
 
-At Stage 6 documentation verification, the project has **148 passing unit tests** and **11 passing Playwright E2E tests**. The eval is one of the Vitest tests and is also runnable by itself with `npm run eval`. Counts can change as tests are added or removed.
+[FILL IN after labelling: number of requests written by people outside the team, and the precision and recall measured on them. Report the real figures even if they are below 100%.]
+
+## Accessibility check
+
+[FILL IN after running the automated accessibility check: pages scanned and number of serious or critical violations.]
 
 ## Secret handling
 
-- Keep `.env.local` and other `.env*` files out of commits. `.gitignore` ignores `.env*` and explicitly allows only `.env.example`.
-- Use placeholders in `.env.example`; set the real `GEMINI_API_KEY` in the Vercel project environment or in a local `.env.local` for `npx vercel dev`.
-- Do not use a `VITE_` prefix for the Gemini key: Vite variables with that prefix are exposed to browser code.
+- Keep `.env.local` and other `.env*` files out of commits. `.gitignore` ignores `.env*` and allows only `.env.example`.
+- Set the real `GEMINI_API_KEY` in the Vercel project environment or in a local `.env.local` for `npx vercel dev`.
+- Never use a `VITE_` prefix for the key, because Vite exposes those variables to browser code.

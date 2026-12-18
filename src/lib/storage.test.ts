@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   readValidatedStorage,
-  readRawStorage,
-  readStorage,
-  writeRawStorage,
   writeStorage,
-} from './useLocalStorage';
+} from './storage';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,10 +16,12 @@ describe('storage helpers', () => {
       },
     });
 
-    expect(readStorage('brief', { fallback: true })).toEqual({ fallback: true });
-    expect(readRawStorage('theme', 'light')).toBe('light');
+    expect(
+      readValidatedStorage('brief', { fallback: true }, (value): value is { fallback: boolean } =>
+        typeof value === 'object' && value !== null && 'fallback' in value
+      )
+    ).toEqual({ value: { fallback: true }, recovered: false });
     expect(writeStorage('brief', {})).toBe(false);
-    expect(writeRawStorage('theme', 'dark')).toBe(false);
   });
 
   it('handles quota failures without interrupting state updates', () => {
@@ -35,9 +34,11 @@ describe('storage helpers', () => {
       },
     });
 
-    expect(readStorage('brief', [])).toEqual([]);
+    expect(readValidatedStorage('brief', [], Array.isArray)).toEqual({
+      value: [],
+      recovered: false,
+    });
     expect(writeStorage('brief', ['saved'])).toBe(false);
-    expect(writeRawStorage('theme', 'dark')).toBe(false);
   });
 
   it('clears malformed persisted data and reports recovery', () => {

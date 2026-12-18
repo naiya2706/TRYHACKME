@@ -102,7 +102,9 @@ export function toMarkdown(brief: ExportableBrief): string {
   } else {
     for (const deliverable of brief.deliverables) {
       const mark = deliverable.done ? 'x' : ' ';
-      const badge = deliverable.source === 'pending' ? ' *(pending confirmation)*' : '';
+      const needsConfirmation = deliverable.source === 'pending' &&
+        !deliverable.text.includes('To be confirmed');
+      const badge = needsConfirmation ? ' *(To be confirmed)*' : '';
       lines.push(`- [${mark}] ${deliverable.text}${badge}`);
     }
   }
@@ -221,10 +223,12 @@ export function toPlainText(brief: ExportableBrief): string {
   lines.push('');
 
   lines.push(`DELIVERABLES CHECKLIST (${brief.deliverables.length})`);
-  brief.deliverables.forEach((d: DeliverableItem) => {
-    const check = d.done ? '[x]' : '[ ]';
-    const tag = d.source === 'pending' ? ' (pending confirmation)' : '';
-    lines.push(`${check} ${d.text}${tag}`);
+  brief.deliverables.forEach((deliverable: DeliverableItem) => {
+    const check = deliverable.done ? '[x]' : '[ ]';
+    const needsConfirmation = deliverable.source === 'pending' &&
+      !deliverable.text.includes('To be confirmed');
+    const tag = needsConfirmation ? ' (To be confirmed)' : '';
+    lines.push(`${check} ${deliverable.text}${tag}`);
   });
   lines.push('');
 

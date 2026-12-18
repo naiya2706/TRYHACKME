@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatReplyAnswers, parseReplyFormat } from './replyFormat';
+import {
+  formatClientConfirmation,
+  formatReplyAnswers,
+  parseClientConfirmation,
+  parseReplyFormat,
+} from './replyFormat';
 
 describe('structured client reply format', () => {
   it('formats and parses stable question answers', () => {
@@ -33,5 +38,20 @@ describe('structured client reply format', () => {
 
   it('ignores plain text that is not a BriefReady reply', () => {
     expect(parseReplyFormat('Need 5 pages and a contact form.')).toEqual([]);
+  });
+
+  it('formats and validates versioned client confirmations', () => {
+    const responses = [
+      { id: 'item-pages', decision: 'agree' as const, note: '' },
+      { id: 'item-contact', decision: 'disagree' as const, note: 'Please remove it.' },
+    ];
+    const text = formatClientConfirmation(responses);
+
+    expect(text.startsWith('[BRIEFREADY-CONFIRM v1]')).toBe(true);
+    expect(parseClientConfirmation(text)).toEqual(responses);
+    expect(parseClientConfirmation('A normal client reply')).toBeNull();
+    expect(() => parseClientConfirmation('[BRIEFREADY-CONFIRM v1]\n{bad json}')).toThrow(
+      /malformed/i
+    );
   });
 });

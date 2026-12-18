@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CLIENT_REPLY_SEPARATOR } from '../engine/types';
 import type { Item, Span, UnclearItem } from '../engine/types';
 
-export type QuoteHighlight = {
+type QuoteHighlight = {
   itemId: string;
   kind: 'confirmed' | 'unclear';
   start: number;

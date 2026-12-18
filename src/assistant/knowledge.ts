@@ -60,7 +60,7 @@ export const BRIEF_SAATHI_KNOWLEDGE: KnowledgeEntry[] = [
   {
     id: 'deliverables-checklist',
     question: 'How does the deliverables checklist work?',
-    answer: 'The checklist separates detected deliverables from items pending client confirmation. Explicit exclusions are kept out of the checklist.',
+    answer: 'The checklist separates detected deliverables from items marked “To be confirmed”. Explicit exclusions are kept out of the checklist.',
     keywords: ['deliverables checklist', 'pending deliverables', 'checklist items', 'out of scope checklist'],
   },
   {

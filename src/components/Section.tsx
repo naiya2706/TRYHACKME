@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-export type SectionAccent = 'indigo' | 'green' | 'amber' | 'rose';
+type SectionAccent = 'indigo' | 'green' | 'amber' | 'rose';
 
 type SectionProps = {
   id: string;
