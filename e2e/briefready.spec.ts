@@ -98,8 +98,6 @@ test('shares questions, collects client answers, and merges the reply', async ({
   expect(reply).toContain('[BRIEFREADY-REPLY v1]');
   expect(reply).toContain('Q1: Need 5 pages.');
   await page.goto(baseURL!);
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await page.getByRole('textbox', { name: 'Paste the client’s reply to update this brief' }).fill(reply);
   await page.getByRole('button', { name: 'Merge reply' }).click();
   await expect(page.getByText('From client reply', { exact: true }).first()).toBeVisible();
@@ -149,8 +147,6 @@ test('shares confirmed items, records client choices, copies confirmation, and m
   expect(confirmation).toContain('[BRIEFREADY-CONFIRM v1]');
 
   await page.goto(baseURL!);
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Paste the client’s reply to update this brief' }).fill(
     confirmation
@@ -162,8 +158,6 @@ test('shares confirmed items, records client choices, copies confirmation, and m
   await page.getByText(/Change log/).click();
   await expect(page.getByText(/Client agreed with/)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.getByText('Client confirmed', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Conflicting', { exact: true })).toBeVisible();
   await expect(page.getByText('Client note: Please remove this from scope.')).toBeVisible();
@@ -351,8 +345,6 @@ test('recovers corrupted storage and handles edge-case input, repeated actions, 
 }) => {
   await page.evaluate(() => localStorage.setItem('briefready:history', '{broken'));
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('status')).toContainText('Corrupted saved data was reset safely');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('briefready:history'))).toBe('[]');
 
@@ -379,8 +371,6 @@ test('recovers corrupted storage and handles edge-case input, repeated actions, 
   await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
   await expect(page.locator('blockquote').first()).toContainText('x'.repeat(100));
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Original request' })).toBeVisible();
   await expect(page.locator('blockquote').first()).toContainText('x'.repeat(100));
 });

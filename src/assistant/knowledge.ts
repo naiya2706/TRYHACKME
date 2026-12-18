@@ -324,7 +324,7 @@ export const BRIEF_SAATHI_KNOWLEDGE: KnowledgeEntry[] = [
   {
     id: 'tutorial',
     question: 'How do I replay the tutorial?',
-    answer: 'The guided tour opens automatically after the landing screen whenever you enter the app. Skip it with Escape or Skip tutorial, or choose Replay tutorial in the header to view it again.',
+    answer: 'The guided tour opens automatically after the landing screen on the initial visit in a tab. Refreshing does not reopen it. Skip it with Escape or Skip tutorial, or choose Replay tutorial in the header to view it again.',
     keywords: ['replay tutorial', 'guided tour', 'skip tutorial', 'tutorial again'],
   },
   {

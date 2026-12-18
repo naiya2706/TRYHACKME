@@ -44,8 +44,6 @@ test('landing, generated brief, and client answer page have no serious axe viola
   await scan('client answer page');
 
   await page.goto(new URL('/', shareUrl).toString());
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
-  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'More copy and export options' }).click();
   await page.getByRole('menuitem', { name: 'Share for confirmation' }).click();
   const confirmationUrl = await page.evaluate(() => navigator.clipboard.readText());

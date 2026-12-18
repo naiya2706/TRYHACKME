@@ -58,6 +58,10 @@ test('the landing automatically opens the dark-themed app and tutorial', async (
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('group', { name: 'Color theme' })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem('briefready:landing-seen'))).toBe('true');
+
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the figure overlaps the app name without clipping progress on short screens', async ({ page }) => {
@@ -92,7 +96,7 @@ test('the figure overlaps the app name without clipping progress on short screen
   }
 });
 
-test('the tutorial can be skipped and opens again on the next visit', async ({ page }) => {
+test('skipping the tutorial keeps it dismissed after refresh', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('briefready:landing-seen', 'true');
   });
@@ -110,7 +114,8 @@ test('the tutorial can be skipped and opens again on the next visit', async ({ p
   expect(await page.evaluate(() => localStorage.getItem('briefready:tutorial-done'))).toBeNull();
 
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('a legacy tutorial completion flag does not prevent the tutorial from opening', async ({ page }) => {
