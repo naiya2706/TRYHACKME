@@ -12,13 +12,15 @@ type ChatMessage = {
 type ApiReply = {
   answer?: unknown;
   upstreamStatus?: unknown;
+  failureCode?: unknown;
 };
 
 class ChatApiError extends Error {
   constructor(
     readonly status: number,
     readonly kind: 'http' | 'invalid-content',
-    readonly upstreamStatus?: number
+    readonly upstreamStatus?: number,
+    readonly failureCode?: string
   ) {
     super(`Brief Saathi API returned ${kind === 'http' ? `HTTP ${status}` : 'an invalid response'}.`);
   }
@@ -60,6 +62,9 @@ function getOfflineNotice(error: unknown): string {
       }
       if (error.upstreamStatus === 429) {
         return 'Gemini is rate-limiting requests or the project quota is exhausted. Check the Gemini quota and retry later.';
+      }
+      if (error.failureCode) {
+        return `Gemini connection failed (${error.failureCode}). Check Vercel Function Logs and outbound connectivity.`;
       }
       return 'Gemini could not provide a reply (HTTP 502). Check the Vercel Function Logs and model/key access.';
     }
@@ -155,10 +160,15 @@ export function BriefSaathi() {
         const result: ApiReply = contentType.includes('application/json')
           ? await response.json() as ApiReply
           : {};
+        const failureCode = typeof result.failureCode === 'string' &&
+          /^[A-Za-z0-9_]{1,48}$/.test(result.failureCode)
+          ? result.failureCode
+          : undefined;
         throw new ChatApiError(
           response.status,
           'http',
-          typeof result.upstreamStatus === 'number' ? result.upstreamStatus : undefined
+          typeof result.upstreamStatus === 'number' ? result.upstreamStatus : undefined,
+          failureCode
         );
       }
       if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {

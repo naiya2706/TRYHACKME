@@ -128,6 +128,24 @@ describe('Brief Saathi server function', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('reports a safe network failure code without exposing request data', async () => {
+    const fetchMock = vi.fn(async () => {
+      const error = new TypeError('fetch failed', {
+        cause: { code: 'ECONNRESET' },
+      });
+      throw error;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const res = createResponse();
+    await saathiHandler(request('What is BriefReady?'), res.response);
+
+    expect(res.response.statusCode).toBe(502);
+    expect(res.json()).toEqual({
+      error: 'Brief Saathi could not get a reply right now.',
+      failureCode: 'ECONNRESET',
+    });
+  });
+
   it('rejects messages longer than 300 characters without calling Gemini', async () => {
     const fetchMock = mockGemini('should not be called');
     const res = createResponse();

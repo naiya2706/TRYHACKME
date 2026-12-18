@@ -284,6 +284,27 @@ test('Brief Saathi identifies Gemini access errors without losing the local FAQ 
   await expect(page.getByText(/browser-based tool that turns a client request/)).toBeVisible();
 });
 
+test('Brief Saathi explains a Gemini network failure without dropping the local FAQ', async ({
+  page,
+}) => {
+  await page.route('**/api/saathi', (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: 'Brief Saathi could not get a reply right now.',
+        failureCode: 'ECONNRESET',
+      }),
+    })
+  );
+  await page.getByRole('button', { name: 'Brief Saathi' }).click();
+  await page.getByRole('textbox', { name: 'Ask Brief Saathi a question' }).fill('What is BriefReady?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Gemini connection failed (ECONNRESET)');
+  await expect(page.getByText('Offline helper', { exact: true })).toBeVisible();
+});
+
 test('recovers corrupted storage and handles edge-case input, repeated actions, and refresh', async ({
   page,
 }) => {

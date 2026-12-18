@@ -49,6 +49,18 @@ function asObject(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function safeFailureCode(error: unknown): string {
+  const cause = error instanceof Error ? asObject(error.cause) : null;
+  const causeCode = cause?.code;
+  if (typeof causeCode === 'string' && /^[A-Za-z0-9_]+$/.test(causeCode)) {
+    return causeCode.slice(0, 48);
+  }
+  if (error instanceof Error && /^[A-Za-z0-9_]+$/.test(error.name)) {
+    return error.name.slice(0, 48);
+  }
+  return 'UnknownError';
+}
+
 function parseBody(body: unknown): Record<string, unknown> | null {
   if (typeof body === 'string') {
     try {
@@ -204,7 +216,12 @@ export async function saathiHandler(
       sendJson(res, 504, { error: 'Brief Saathi took too long to respond.' });
       return;
     }
-    sendJson(res, 502, { error: 'Brief Saathi could not get a reply right now.' });
+    const failureCode = safeFailureCode(error);
+    console.error('Brief Saathi Gemini request failed', { failureCode });
+    sendJson(res, 502, {
+      error: 'Brief Saathi could not get a reply right now.',
+      failureCode,
+    });
   } finally {
     clearTimeout(timeout);
   }
