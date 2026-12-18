@@ -1064,9 +1064,10 @@ p {
 
 @media (max-width: 639px) {
   .saathi-panel {
+    left: max(0.75rem, env(safe-area-inset-left));
     right: max(0.75rem, env(safe-area-inset-right));
     bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem);
-    width: calc(100vw - 1.5rem);
+    width: auto;
     height: min(590px, calc(100dvh - 6.5rem));
   }
 

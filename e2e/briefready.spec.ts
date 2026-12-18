@@ -305,6 +305,40 @@ test('Brief Saathi explains a Gemini network failure without dropping the local 
   await expect(page.getByText('Offline helper', { exact: true })).toBeVisible();
 });
 
+test('Brief Saathi error content stays inside a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.route('**/api/saathi', (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: 'Brief Saathi could not get a reply right now.',
+        upstreamStatus: 404,
+      }),
+    })
+  );
+  await page.getByRole('button', { name: 'Brief Saathi' }).click();
+  await page.getByRole('textbox', { name: 'Ask Brief Saathi a question' }).fill('What is BriefReady?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('alert')).toContainText('Gemini could not find the configured model');
+
+  const layout = await page.locator('.saathi-panel').evaluate((panel) => {
+    const bounds = panel.getBoundingClientRect();
+    const error = panel.querySelector<HTMLElement>('.saathi-error');
+    return {
+      left: bounds.left,
+      right: bounds.right,
+      layoutWidth: document.documentElement.clientWidth,
+      horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      errorOverflows: Boolean(error && error.scrollWidth > error.clientWidth),
+    };
+  });
+  expect(layout.left).toBeGreaterThanOrEqual(0);
+  expect(layout.right).toBeLessThanOrEqual(layout.layoutWidth);
+  expect(layout.horizontalOverflow).toBe(false);
+  expect(layout.errorOverflows).toBe(false);
+});
+
 test('recovers corrupted storage and handles edge-case input, repeated actions, and refresh', async ({
   page,
 }) => {
