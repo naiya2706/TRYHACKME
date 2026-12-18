@@ -437,6 +437,6 @@ Team **PseudoCoders**
 
 *Team PseudoCoders · TryHackMe Hackathon *
 
-*Developed by- Harsh Savalia · Khush Pastel · Naiya Panchal*
+*Developed by- Harsh Savalia · Khush Patel · Naiya Panchal*
 
 </div>
