@@ -90,6 +90,34 @@ const OUT_OF_SCOPE_PATTERNS: Array<{ pattern: RegExp; category: Category }> = [
 const HINGLISH_NEGATION_PATTERN =
   /\b(?:nahi\s+chahiye|nahin\s+chahiye|nahi\s+chahie|mat\s+banao|zaroorat\s+nahi|bina\s+.{1,60}?\s+ke)\b/i;
 
+function splitHinglishClauses(sentence: SentenceSlice): SentenceSlice[] {
+  const clauses: SentenceSlice[] = [];
+  const separators = /,|\s+(?:aur|and|lekin)\s+/gi;
+  let clauseStart = 0;
+  let match: RegExpExecArray | null;
+
+  const addClause = (start: number, end: number) => {
+    const raw = sentence.text.slice(start, end);
+    const text = raw.trim();
+    if (!text) return;
+    const leadingSpaces = raw.length - raw.trimStart().length;
+    const absoluteStart = sentence.start + start + leadingSpaces;
+    clauses.push({
+      start: absoluteStart,
+      end: absoluteStart + text.length,
+      text,
+    });
+  };
+
+  while ((match = separators.exec(sentence.text)) !== null) {
+    addClause(clauseStart, match.index);
+    clauseStart = match.index + match[0].length;
+  }
+  addClause(clauseStart, sentence.text.length);
+
+  return clauses;
+}
+
 function findOutOfScope(original: string): OutOfScopeItem[] {
   const found: OutOfScopeItem[] = [];
   for (const [patternIndex, entry] of OUT_OF_SCOPE_PATTERNS.entries()) {
@@ -110,18 +138,21 @@ function findOutOfScope(original: string): OutOfScopeItem[] {
     }
   }
   for (const sentence of splitSentencesWithOffsets(original)) {
-    if (!HINGLISH_NEGATION_PATTERN.test(sentence.text)) continue;
-    if (found.some((item) => spansOverlap(item.quote, sentence))) continue;
-    found.push({
-      id: `out-hinglish-${sentence.start}`,
-      text: sentence.text,
-      quote: {
-        start: sentence.start,
-        end: sentence.end,
-        text: original.slice(sentence.start, sentence.end),
-      },
-      category: 'features',
-    });
+    for (const clause of splitHinglishClauses(sentence)) {
+      if (!HINGLISH_NEGATION_PATTERN.test(clause.text)) continue;
+      const quote: Span = {
+        start: clause.start,
+        end: clause.end,
+        text: original.slice(clause.start, clause.end),
+      };
+      if (found.some((item) => spansOverlap(item.quote, quote))) continue;
+      found.push({
+        id: `out-hinglish-${clause.start}`,
+        text: clause.text,
+        quote,
+        category: 'features',
+      });
+    }
   }
   return found.sort((a, b) => a.quote.start - b.quote.start);
 }

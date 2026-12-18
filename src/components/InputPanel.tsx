@@ -103,7 +103,7 @@ export function InputPanel({
             {charCount.toLocaleString()} {charCount === 1 ? 'char' : 'chars'} · {wordCount}{' '}
             {wordCount === 1 ? 'word' : 'words'}
           </span>
-          <span>100% local · never invents scope</span>
+          <span>Brief analysis runs locally · never invents scope</span>
         </div>
       </div>
 

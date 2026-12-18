@@ -304,7 +304,7 @@ export function App() {
           them with your client.
         </p>
         <p className="text-xs text-[var(--text-secondary)] mt-2">
-          CopyRight @2026-TryHackMe Hackthon-Made and Developed by Harsh Savalia,Naiya Panchal,Khush Patel
+          © 2026 PseudoCoders · BuildX Hackathon · Built by Harsh Savalia, Naiya Panchal, Khush Patel
         </p>
       </footer>
 

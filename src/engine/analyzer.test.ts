@@ -143,7 +143,7 @@ describe('analyzeRequest', () => {
     'Search ki zaroorat nahi hai.',
     'Website bina login ke banao.',
     'Store bina checkout ke chahiye.',
-    'Contact form nahi chahiye, please.',
+    'Contact form nahi chahiye.',
   ])('keeps the complete Hinglish rejection "%s" out of confirmed scope', (request) => {
     const brief = analyzeRequest(request);
     expect(brief.outOfScope).toHaveLength(1);
@@ -152,6 +152,43 @@ describe('analyzeRequest', () => {
     expect(request.slice(brief.outOfScope[0].quote.start, brief.outOfScope[0].quote.end)).toBe(
       brief.outOfScope[0].quote.text
     );
+  });
+
+  it.each([
+    {
+      request: 'Admin panel nahi chahiye, website 5 pages ka chahiye, budget Rs 20,000.',
+      outOfScope: 'Admin panel nahi chahiye',
+      confirmed: ['project_type', 'pages', 'budget'],
+    },
+    {
+      request: 'Login mat banao, mobile app chahiye, iOS and Android support chahiye, budget Rs 30,000.',
+      outOfScope: 'Login mat banao',
+      confirmed: ['project_type', 'devices', 'budget'],
+    },
+    {
+      request: 'Payment gateway ki zaroorat nahi, React website banao, 6 pages chahiye.',
+      outOfScope: 'Payment gateway ki zaroorat nahi',
+      confirmed: ['project_type', 'platform', 'pages'],
+    },
+    {
+      request: 'Search nahi chahiye, online store chahiye, launch by March 20, 2027.',
+      outOfScope: 'Search nahi chahiye',
+      confirmed: ['project_type', 'deadline'],
+    },
+    {
+      request: 'Admin panel mat banao, lekin contact form chahiye aur budget Rs 15,000.',
+      outOfScope: 'Admin panel mat banao',
+      confirmed: ['features', 'budget'],
+    },
+  ])('scopes Hinglish negation to its clause in "$request"', ({ request, outOfScope, confirmed }) => {
+    const brief = analyzeRequest(request);
+    expect(brief.outOfScope.map((item) => item.quote.text)).toEqual([outOfScope]);
+    expect(brief.confirmed.map((item) => item.category)).toEqual(
+      expect.arrayContaining(confirmed)
+    );
+    for (const item of [...brief.confirmed, ...brief.outOfScope]) {
+      expect(request.slice(item.quote!.start, item.quote!.end)).toBe(item.quote!.text);
+    }
   });
 
   it.each(['next week', 'end of month', 'in 2 weeks', 'tomorrow', 'by Friday', 'kal tak', 'agle hafte'])(

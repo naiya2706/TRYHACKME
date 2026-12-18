@@ -108,5 +108,10 @@
   {"id":"r107","style":"hinglish","text":"Search ki zaroorat nahi hai.","categories":[]},
   {"id":"r108","style":"hinglish","text":"Website bina login ke banao.","categories":[]},
   {"id":"r109","style":"hinglish","text":"Store bina checkout ke chahiye.","categories":[]},
-  {"id":"r110","style":"hinglish","text":"Contact form nahi chahiye, please.","categories":[]}
+  {"id":"r110","style":"hinglish","text":"Contact form nahi chahiye, please.","categories":[]},
+  {"id":"r111","style":"hinglish","text":"Admin panel nahi chahiye, website 5 pages ka chahiye, budget Rs 20,000.","categories":["project_type","pages","budget"]},
+  {"id":"r112","style":"hinglish","text":"Login mat banao, mobile app chahiye, iOS and Android support chahiye, budget Rs 30,000.","categories":["project_type","devices","budget"]},
+  {"id":"r113","style":"hinglish","text":"Payment gateway ki zaroorat nahi, React website banao, 6 pages chahiye.","categories":["project_type","platform","pages"]},
+  {"id":"r114","style":"hinglish","text":"Search nahi chahiye, online store chahiye, launch by March 20, 2027.","categories":["project_type","deadline"]},
+  {"id":"r115","style":"hinglish","text":"Admin panel mat banao, lekin contact form chahiye aur budget Rs 15,000.","categories":["features","budget"]}
 ]
