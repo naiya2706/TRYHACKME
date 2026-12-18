@@ -31,7 +31,7 @@ export const MAX_CHAT_MESSAGE_LENGTH = 300;
 export const MAX_HISTORY_MESSAGES = 12;
 export const REQUEST_TIMEOUT_MS = 10_000;
 export const MAX_REQUESTS_PER_MINUTE = 20;
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const RATE_WINDOW_MS = 60_000;
 const rateWindows = new Map<string, RateWindow>();
@@ -178,7 +178,6 @@ export async function saathiHandler(
           },
           contents,
           generationConfig: {
-            temperature: 0.1,
             maxOutputTokens: 300,
           },
         }),

@@ -93,7 +93,7 @@ describe('Brief Saathi server function', () => {
     const body = JSON.parse(String(options?.body)) as {
       systemInstruction: { parts: Array<{ text: string }> };
       contents: Array<{ role: string; parts: Array<{ text: string }> }>;
-      generationConfig: { temperature: number; maxOutputTokens: number };
+      generationConfig: { maxOutputTokens: number };
     };
     expect(body.systemInstruction.parts[0].text).toContain('Grounding Guard');
     expect(body.systemInstruction.parts[0].text).toContain(BRIEF_SAATHI_REFUSAL);
@@ -102,7 +102,7 @@ describe('Brief Saathi server function', () => {
       'Use Replay tutorial in the header.',
       'What is BriefReady?',
     ]);
-    expect(body.generationConfig).toEqual({ temperature: 0.1, maxOutputTokens: 300 });
+    expect(body.generationConfig).toEqual({ maxOutputTokens: 300 });
     expect(options?.signal).toBeInstanceOf(AbortSignal);
   });
 

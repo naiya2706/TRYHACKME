@@ -311,7 +311,7 @@ Brief analysis needs **no** environment variables. Only the optional Brief Saath
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Optional | Server-side key for Brief Saathi. Never put it in source code or a `VITE_` variable. |
-| `GEMINI_MODEL` | Optional | Gemini model name. Defaults to `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | Optional | Gemini model name. Defaults to `gemini-3.5-flash-lite`. |
 
 Never commit `.env.local` or any real key. `.gitignore` ignores `.env*` and allows only `.env.example`.
 
