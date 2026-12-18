@@ -175,7 +175,10 @@ export async function saathiHandler(
     );
 
     if (!response.ok) {
-      sendJson(res, 502, { error: 'Brief Saathi could not get a reply right now.' });
+      sendJson(res, 502, {
+        error: 'Brief Saathi could not get a reply right now.',
+        upstreamStatus: response.status,
+      });
       return;
     }
 

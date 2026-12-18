@@ -11,12 +11,14 @@ type ChatMessage = {
 
 type ApiReply = {
   answer?: unknown;
+  upstreamStatus?: unknown;
 };
 
 class ChatApiError extends Error {
   constructor(
     readonly status: number,
-    readonly kind: 'http' | 'invalid-content'
+    readonly kind: 'http' | 'invalid-content',
+    readonly upstreamStatus?: number
   ) {
     super(`Brief Saathi API returned ${kind === 'http' ? `HTTP ${status}` : 'an invalid response'}.`);
   }
@@ -50,6 +52,15 @@ function getOfflineNotice(error: unknown): string {
       return 'The Vercel chat function failed (HTTP 500). Check its Function Logs; this is a server startup error, not a missing-key response.';
     }
     if (error.status === 502) {
+      if (error.upstreamStatus === 401 || error.upstreamStatus === 403) {
+        return `Gemini rejected access (provider HTTP ${error.upstreamStatus}). Check that the Vercel API key is valid and Gemini API access is enabled.`;
+      }
+      if (error.upstreamStatus === 404) {
+        return 'Gemini could not find the configured model. Check the GEMINI_MODEL setting and model access.';
+      }
+      if (error.upstreamStatus === 429) {
+        return 'Gemini is rate-limiting requests or the project quota is exhausted. Check the Gemini quota and retry later.';
+      }
       return 'Gemini could not provide a reply (HTTP 502). Check the Vercel Function Logs and model/key access.';
     }
     if (error.status === 504) {
@@ -139,7 +150,17 @@ export function BriefSaathi() {
         body: JSON.stringify({ message, history: chatHistory }),
         signal: abortController.signal,
       });
-      if (!response.ok) throw new ChatApiError(response.status, 'http');
+      if (!response.ok) {
+        const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+        const result: ApiReply = contentType.includes('application/json')
+          ? await response.json() as ApiReply
+          : {};
+        throw new ChatApiError(
+          response.status,
+          'http',
+          typeof result.upstreamStatus === 'number' ? result.upstreamStatus : undefined
+        );
+      }
       if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
         throw new ChatApiError(response.status, 'invalid-content');
       }

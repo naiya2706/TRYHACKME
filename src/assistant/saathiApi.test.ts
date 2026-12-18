@@ -44,9 +44,10 @@ function request(message: string, extra: Partial<MockRequest> = {}): MockRequest
   };
 }
 
-function mockGemini(answer: string, ok = true) {
+function mockGemini(answer: string, ok = true, status = 200) {
   const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
     ok,
+    status,
     json: async () => ({
       candidates: [{ content: { parts: [{ text: answer }] } }],
     }),
@@ -115,12 +116,15 @@ describe('Brief Saathi server function', () => {
   });
 
   it('returns a clean error when Gemini responds unsuccessfully', async () => {
-    const fetchMock = mockGemini('', false);
+    const fetchMock = mockGemini('', false, 403);
     const res = createResponse();
     await saathiHandler(request('What is BriefReady?'), res.response);
 
     expect(res.response.statusCode).toBe(502);
-    expect(res.json()).toEqual({ error: 'Brief Saathi could not get a reply right now.' });
+    expect(res.json()).toEqual({
+      error: 'Brief Saathi could not get a reply right now.',
+      upstreamStatus: 403,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
