@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import logo from '../../logo.jpeg';
 import { ParticleAgent, type ParticleAgentState } from './ui/particle-agent';
 
 type LandingPageProps = {
@@ -94,21 +95,7 @@ export function LandingPage({ onComplete }: LandingPageProps) {
       )}
       <div className="landing-content">
         <div className="landing-brand" aria-label="BriefReady">
-          <svg
-            aria-hidden="true"
-            className="landing-logo"
-            viewBox="0 0 48 48"
-            fill="none"
-          >
-            <rect x="7" y="6" width="34" height="36" rx="11" fill="url(#briefready-logo-gradient)" />
-            <path d="M17 17h14M17 23h10M17 29l4 4 10-11" stroke="white" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
-            <defs>
-              <linearGradient id="briefready-logo-gradient" x1="7" y1="6" x2="41" y2="42" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#52A9D0" />
-                <stop offset="1" stopColor="#326FBD" />
-              </linearGradient>
-            </defs>
-          </svg>
+          <img className="landing-logo" src={logo} alt="" />
           <span>BriefReady</span>
         </div>
 

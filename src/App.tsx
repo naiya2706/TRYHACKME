@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, History, HelpCircle, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, History, HelpCircle, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefView } from './components/BriefView';
 import { BriefSaathi } from './components/BriefSaathi';
@@ -12,6 +12,7 @@ import { markInternalCopy } from './lib/clipboard';
 import { DEFAULT_REQUEST_SAMPLE } from './lib/samples';
 import { markTutorialStarted, shouldStartTutorial } from './lib/onboarding';
 import { isClientConfirmationReply, parseClientConfirmation } from './lib/replyFormat';
+import logo from '../logo.jpeg';
 
 export function App() {
   const { state, dispatch, generate, openHistoryItem } = useBriefStore();
@@ -145,35 +146,11 @@ export function App() {
 
       <header className="app-ui w-full max-w-[1800px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
         <div className="glass-panel app-header px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, var(--accent-start), var(--accent-end))',
-              }}
-              aria-hidden="true"
-            >
-              <FileText className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                  BriefReady
-                </h1>
-                <span
-                  className="hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-                  style={{ background: 'var(--accent-soft)', color: 'var(--accent-fg)' }}
-                >
-                  Zero-guessing brief engine
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] truncate">
-                Turn vague requests into quote-backed briefs
-              </p>
-            </div>
+          <div className="app-header-brand">
+            <img className="app-logo" src={logo} alt="BriefReady" />
           </div>
 
-          <div data-tour="header-tools" className="flex items-center gap-2">
+          <div data-tour="header-tools" className="app-header-tools flex items-center gap-2">
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
@@ -205,7 +182,7 @@ export function App() {
               style={{ borderColor: 'var(--border-glass)', background: 'var(--bg-subtle)' }}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Replay tutorial</span>
+              <span>Replay tutorial</span>
             </button>
 
             <button
@@ -217,7 +194,7 @@ export function App() {
               style={{ borderColor: 'var(--border-glass)', background: 'var(--bg-subtle)' }}
             >
               <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Help</span>
+              <span>Help</span>
             </button>
           </div>
         </div>

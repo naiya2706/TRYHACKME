@@ -30,6 +30,10 @@ test('the landing keeps its loading progress and simplified mobile layout', asyn
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Clarify before you build.' })).toBeVisible();
+  await expect(page.locator('.landing-logo')).toBeVisible();
+  await expect.poll(() =>
+    page.locator('.landing-logo').evaluate((image: HTMLImageElement) => image.naturalWidth)
+  ).toBeGreaterThan(0);
   await expect(page.getByRole('region', { name: 'Preparing your workspace' })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Workspace loading progress' })).toBeVisible();
   await expect(page.locator('.landing-steps')).toHaveCount(0);
@@ -62,6 +66,35 @@ test('the landing automatically opens the dark-themed app and tutorial', async (
   await page.reload();
   await expect(page.getByRole('region', { name: 'Paste request' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('mobile header keeps logo and all named controls visible without overflow', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('briefready:landing-seen', 'true');
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await expect(page.getByRole('dialog', { name: 'Start with the client’s words' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const logo = page.getByRole('img', { name: 'BriefReady' });
+  await expect(logo).toBeVisible();
+  await expect(page.getByRole('button', { name: 'History' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replay tutorial' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Help' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Client project request' }).fill('Build a five-page website.');
+  await page.getByRole('button', { name: 'Generate brief' }).click();
+  await expect(page.getByRole('button', { name: /History 1/ })).toBeVisible();
+
+  const bounds = await page.locator('.app-header-tools').evaluate((element) => {
+    const rects = Array.from(element.children, (child) => child.getBoundingClientRect());
+    return {
+      contentFits: element.scrollWidth <= element.clientWidth,
+      buttonsInViewport: rects.every((rect) => rect.left >= 0 && rect.right <= window.innerWidth),
+    };
+  });
+  expect(bounds.contentFits).toBe(true);
+  expect(bounds.buttonsInViewport).toBe(true);
 });
 
 test('the figure overlaps the app name without clipping progress on short screens', async ({ page }) => {
@@ -163,6 +196,13 @@ test('the guided tour advances through all eight steps and can finish', async ({
   ];
   for (const [index, title] of steps.entries()) {
     await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+    if (index === 0) {
+      await expect.poll(() =>
+        page.locator('.tour-tooltip').evaluate((tooltip) =>
+          getComputedStyle(tooltip).backgroundColor
+        )
+      ).toBe('rgba(10, 17, 27, 0.97)');
+    }
     await expect.poll(() => page.evaluate((selectors) => {
       const tooltip = document.querySelector<HTMLElement>('.tour-tooltip')?.getBoundingClientRect();
       if (!tooltip) return ['missing tooltip'];
