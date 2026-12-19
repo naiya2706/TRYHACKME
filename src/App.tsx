@@ -148,6 +148,7 @@ export function App() {
         <div className="glass-panel app-header px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <div className="app-header-brand">
             <img className="app-logo" src={logo} alt="BriefReady" />
+            <span className="app-header-brand-name">BriefReady</span>
           </div>
 
           <div data-tour="header-tools" className="app-header-tools flex items-center gap-2">

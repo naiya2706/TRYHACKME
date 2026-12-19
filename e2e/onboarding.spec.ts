@@ -79,6 +79,7 @@ test('mobile header keeps logo and all named controls visible without overflow',
 
   const logo = page.getByRole('img', { name: 'BriefReady' });
   await expect(logo).toBeVisible();
+  await expect(page.locator('.app-header-brand-name')).toHaveText('BriefReady');
   await expect(page.getByRole('button', { name: 'History' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replay tutorial' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Help' })).toBeVisible();
