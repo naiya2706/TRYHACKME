@@ -6,16 +6,17 @@
 
 **Turn vague client requests into clear, quote-backed project briefs**
 
-**TryHackMe Hackathon · Team PseudoCoders**
+**TryHackingMe Hackathon · Team PseudoCoders**
 *A scoping assistant for freelancers and small teams that never invents a requirement*
 
 *"Every confirmed item is backed by the client's own words."*
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-tryhackme--five.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://tryhackme-five.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-briefready--khaki--phi.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://briefready-khaki-phi.vercel.app/)
+[![Project PDF](https://img.shields.io/badge/Project%20PDF-Google%20Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/drive/folders/1Op798abf-_NAmfjgMbnZu0yuL2XGj9jm)
 [![Source Code](https://img.shields.io/badge/Source%20Code-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/naiya2706/TRYHACKME)
 [![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/QfMFa_K-tWo)
 
-![Hackathon](https://img.shields.io/badge/TryHackMe-Hackathon-FF9933?style=flat-square)
+![Hackathon](https://img.shields.io/badge/TryHackingMe-Hackathon-FF9933?style=flat-square)
 ![Status](https://img.shields.io/badge/status-working%20prototype-orange?style=flat-square)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -38,7 +39,7 @@ BriefReady helps freelancers, agencies and small teams turn the words a client a
 
 | | |
 |---|---|
-| 🌐 **Live demo** | [tryhackme-five.vercel.app](https://tryhackme-five.vercel.app/) |
+| 🌐 **Live demo** | [briefready-khaki-phi.vercel.app](https://briefready-khaki-phi.vercel.app/) |
 | 🎬 **Demo video** | [youtu.be/QfMFa_K-tWo](https://youtu.be/QfMFa_K-tWo) |
 | 💻 **Source code** | [github.com/naiya2706/TRYHACKME](https://github.com/naiya2706/TRYHACKME) |
 | 🏗️ **Architecture notes** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
@@ -444,7 +445,7 @@ Team **PseudoCoders**
 
 **BriefReady drafts. You and your client decide.**
 
-*Team PseudoCoders · TryHackMe Hackathon *
+*Team PseudoCoders · TryHackingMe Hackathon *
 
 *Developed by- Harsh Savalia · Khush Patel · Naiya Panchal*
 
