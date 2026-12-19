@@ -22,8 +22,8 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-166%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Playwright](https://img.shields.io/badge/Playwright-15%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-174%20tests-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-22%20E2E-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-deployed-000000?style=flat-square&logo=vercel&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-chat%20helper%20only-4285F4?style=flat-square&logo=google&logoColor=white)
 
@@ -274,7 +274,7 @@ Also included: a reliability pass (error boundary, corrupted-storage recovery, e
 
 > These numbers describe only this included test corpus, which the team wrote alongside the engine. They are **not** a general accuracy claim for unseen client requests.
 
-Test suite at the time of writing: **166 unit tests** and **15 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
+Test suite at the time of writing: **174 unit tests** and **22 Playwright end-to-end tests**, plus the type-check and production build. See [docs/TESTING.md](docs/TESTING.md) for what each covers.
 
 ## Getting Started
 
